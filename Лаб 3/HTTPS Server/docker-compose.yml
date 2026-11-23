@@ -1,0 +1,196 @@
+services:
+  traefik:
+    image: traefik:v3
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=http-microserver-stack-proxy
+      - --entrypoints.web.address=:80
+      - --api.dashboard=false
+    ports:
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: iam
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      POSTGRES_DB: iam
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iam -d iam"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  storage-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: storage
+      POSTGRES_PASSWORD: ${STORAGE_DB_PASSWORD:?Set STORAGE_DB_PASSWORD in the root .env file}
+      POSTGRES_DB: storage
+    volumes:
+      - storage-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U storage -d storage"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  iam:
+    build:
+      context: ./iam
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://iam:${DB_PASSWORD}@postgres:5432/iam?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=http-microserver-stack-proxy
+      - traefik.http.routers.iam.rule=Host(`auth.localhost`)
+      - traefik.http.routers.iam.entrypoints=web
+      - traefik.http.services.iam.loadbalancer.server.port=8080
+    networks:
+      - default
+      - proxy
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  neo4j:
+    image: neo4j:5-community
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in the root .env file}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p '${NEO4J_PASSWORD}' 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: microserver
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  catalog:
+    build:
+      context: ./catalog
+    restart: unless-stopped
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      IAM_VERIFY_URL: http://iam:8080/verify
+      RABBITMQ_URL: amqp://microserver:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      STORAGE_URL: http://storage.localhost
+      CONSUMER_FAIL_MODE: ${CONSUMER_FAIL_MODE:-off}
+      CONSUMER_FAIL_RATE: ${CONSUMER_FAIL_RATE:-0.5}
+      CONSUMER_MAX_RETRIES: ${CONSUMER_MAX_RETRIES:-5}
+      SAGA_TIMEOUT: ${SAGA_TIMEOUT:-2m}
+      OUTBOX_POLL_INTERVAL: ${OUTBOX_POLL_INTERVAL:-1s}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=http-microserver-stack-proxy
+      - traefik.http.routers.catalog.rule=Host(`catalog.localhost`)
+      - traefik.http.routers.catalog.entrypoints=web
+      - traefik.http.services.catalog.loadbalancer.server.port=8080
+    networks:
+      - default
+      - proxy
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      iam:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  minio:
+    image: pgsty/minio:RELEASE.2026-06-18T00-00-00Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY in the root .env file}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?Set S3_SECRET_KEY in the root .env file}
+    ports:
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+
+  storage:
+    build:
+      context: ./storage
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://storage:${STORAGE_DB_PASSWORD}@storage-db:5432/storage?sslmode=disable
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in the root .env file}
+      S3_ENDPOINT: minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-images}
+      S3_USE_SSL: "false"
+      IAM_VERIFY_URL: http://iam:8080/verify
+      RABBITMQ_URL: amqp://microserver:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      SAGA_TIMEOUT: ${SAGA_TIMEOUT:-2m}
+      SAGA_WATCHER_INTERVAL: ${SAGA_WATCHER_INTERVAL:-5s}
+      OUTBOX_POLL_INTERVAL: ${OUTBOX_POLL_INTERVAL:-1s}
+      OUTBOX_BATCH_SIZE: ${OUTBOX_BATCH_SIZE:-20}
+      OUTBOX_MAX_ATTEMPTS: ${OUTBOX_MAX_ATTEMPTS:-20}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=http-microserver-stack-proxy
+      - traefik.http.routers.storage.rule=Host(`storage.localhost`)
+      - traefik.http.routers.storage.entrypoints=web
+      - traefik.http.services.storage.loadbalancer.server.port=8080
+    networks:
+      - default
+      - proxy
+    depends_on:
+      storage-db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      iam:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  storage-pgdata:
+  neo4j-data:
+  minio-data:
+
+networks:
+  proxy:
+    name: http-microserver-stack-proxy
