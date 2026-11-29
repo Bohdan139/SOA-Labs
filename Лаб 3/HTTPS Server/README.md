@@ -78,31 +78,6 @@ docker compose up -d --build --force-recreate catalog
 
 Ack видаляє успішно оброблене повідомлення. Nack з `requeue=true` повертає його для повторної доставки; nack з `requeue=false` через DLX направляє у DLQ. Це відрізняється від Amazon SQS visibility timeout: SQS тимчасово приховує отримане повідомлення, після timeout воно знову стає доступним, а RabbitMQ керує повторною доставкою через ack/nack та черги повторів/DLX.
 
-## Лабораторна №4: AI-агенти
-
-Компоненти ЛР 4 знаходяться у [`ai-protocols/`](ai-protocols/):
-
-- `agent-fc` — Function Calling поверх Catalog/Storage. HTTP: `POST /run`, health: `GET /healthz`.
-- `mcp-server` — MCP JSON-RPC через Streamable HTTP (`8090`) або stdio.
-- `a2a-producer` — Producer Agent Card і A2A tasks.
-- `a2a-consumer` — Consumer Agent Card і task lifecycle.
-
-Запуск:
-
-```powershell
-docker compose up -d --build agent-fc mcp-server a2a-producer a2a-consumer
-cd ai-protocols
-go test ./...
-docker compose --env-file .env.example config --quiet
-```
-
-Agent Cards:
-
-- `http://127.0.0.1:8081/.well-known/agent.json`
-- `http://127.0.0.1:8081/.well-known/agent-card.json`
-
-Consumer Card у Docker мережі: `http://a2a-consumer:8080/.well-known/agent.json`.
-
 
 docker compose exec -it storage-db psql -U storage -d storage
 
