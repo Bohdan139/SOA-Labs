@@ -188,7 +188,7 @@ services:
   agent-fc:
     build:
       context: ./ai-protocols
-    command: ["python", "function_calling.py", "--serve"]
+    command: ["function-calling"]
     restart: unless-stopped
     ports:
       - "127.0.0.1:${AGENT_FC_PORT:-8091}:${AGENT_FC_PORT:-8091}"
@@ -214,7 +214,7 @@ services:
   mcp-server:
     build:
       context: ./ai-protocols
-    command: ["python", "mcp_server.py"]
+    command: ["mcp-server"]
     restart: unless-stopped
     environment:
       CATALOG_URL: http://catalog:8080
@@ -236,9 +236,10 @@ services:
   a2a-producer:
     build:
       context: ./ai-protocols
-    command: ["python", "a2a_agents.py", "--role", "producer"]
+    command: ["a2a-agent"]
     restart: unless-stopped
     environment:
+      A2A_ROLE: producer
       RABBITMQ_URL: amqp://microserver:${RABBITMQ_PASSWORD}@rabbitmq:5672/
       A2A_PORT: ${A2A_PORT:-8080}
       A2A_PUBLIC_URL: ${A2A_PUBLIC_URL:-http://a2a-producer:8080}
@@ -256,9 +257,10 @@ services:
   a2a-consumer:
     build:
       context: ./ai-protocols
-    command: ["python", "a2a_agents.py", "--role", "consumer"]
+    command: ["a2a-agent"]
     restart: unless-stopped
     environment:
+      A2A_ROLE: consumer
       CATALOG_URL: http://catalog:8080
       STORAGE_URL: http://storage:8080
       RABBITMQ_URL: amqp://microserver:${RABBITMQ_PASSWORD}@rabbitmq:5672/

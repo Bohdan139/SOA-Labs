@@ -91,7 +91,8 @@ Ack видаляє успішно оброблене повідомлення. N
 
 ```powershell
 docker compose up -d --build agent-fc mcp-server a2a-producer a2a-consumer
-python -m unittest discover -s ai-protocols -p "test_*.py" -v
+cd ai-protocols
+go test ./...
 docker compose --env-file .env.example config --quiet
 ```
 

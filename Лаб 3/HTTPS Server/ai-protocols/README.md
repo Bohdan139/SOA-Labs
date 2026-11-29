@@ -1,14 +1,14 @@
-# Lab 4 components
+# Lab 4 components (Go implementation)
 
 ## Function Calling
 
 Without an `LLM_API_KEY`, the agent uses a local mock response and performs no token-consuming API call.
 
-Run the HTTP service:
+Run through Docker:
 
 ```powershell
-python ai-protocols/function_calling.py --serve
-Invoke-RestMethod -Uri http://127.0.0.1:8091/run -Method Post -ContentType application/json -Body '{"prompt":"Ensure folder Lab exists","user_id":"user1"}'
+docker compose up -d --build agent-fc
+Invoke-RestMethod -Uri http://127.0.0.1:8091/run -Method Post -ContentType application/json -Body '{"prompt":"Ensure folder Lab exists","user_id":"user1","token":"JWT"}'
 ```
 
 The real client is OpenAI-compatible and uses `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL`.
@@ -19,8 +19,7 @@ Limits are configured by `MAX_TOOL_STEPS`, `MAX_TOKENS_PER_REQUEST`, and `MAX_SE
 HTTP transport:
 
 ```powershell
-$env:MCP_TRANSPORT="http"
-python ai-protocols/mcp_server.py
+docker compose up -d --build mcp-server
 npx @modelcontextprotocol/inspector
 ```
 
@@ -28,10 +27,7 @@ In MCP Inspector, connect to `Streamable HTTP` and enter `http://localhost:8090/
 
 Stdio transport:
 
-```powershell
-$env:MCP_TRANSPORT="stdio"
-python ai-protocols/mcp_server.py
-```
+Set `MCP_TRANSPORT=stdio` and run the local binary from the `ai-protocols` module.
 
 The server exposes guarded `catalog_*` and `storage_get_saga` tools, catalog/saga resources, and the `ensure-user-folder` prompt.
 
@@ -40,8 +36,7 @@ The server exposes guarded `catalog_*` and `storage_get_saga` tools, catalog/sag
 Run Producer and Consumer separately:
 
 ```powershell
-python ai-protocols/a2a_agents.py --role producer
-python ai-protocols/a2a_agents.py --role consumer
+docker compose up -d --build a2a-producer a2a-consumer
 ```
 
 Producer:
@@ -56,5 +51,6 @@ Consumer exposes the same Agent Card and task endpoints on port `8080` in Docker
 ## Tests
 
 ```powershell
-python -m unittest discover -s ai-protocols -p "test_*.py" -v
+cd ai-protocols
+go test ./...
 ```
