@@ -190,6 +190,8 @@ services:
       context: ./ai-protocols
     command: ["python", "function_calling.py", "--serve"]
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AGENT_FC_PORT:-8091}:${AGENT_FC_PORT:-8091}"
     environment:
       CATALOG_URL: http://catalog:8080
       STORAGE_URL: http://storage:8080
@@ -211,7 +213,7 @@ services:
 
   mcp-server:
     build:
-      context: ./protocols
+      context: ./ai-protocols
     command: ["python", "mcp_server.py"]
     restart: unless-stopped
     environment:
@@ -233,7 +235,7 @@ services:
 
   a2a-producer:
     build:
-      context: ./protocols
+      context: ./ai-protocols
     command: ["python", "a2a_agents.py", "--role", "producer"]
     restart: unless-stopped
     environment:
@@ -253,7 +255,7 @@ services:
 
   a2a-consumer:
     build:
-      context: ./protocols
+      context: ./ai-protocols
     command: ["python", "a2a_agents.py", "--role", "consumer"]
     restart: unless-stopped
     environment:

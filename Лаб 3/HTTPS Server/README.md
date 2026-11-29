@@ -80,7 +80,7 @@ Ack видаляє успішно оброблене повідомлення. N
 
 ## Лабораторна №4: AI-агенти
 
-Компоненти ЛР 4 знаходяться у [`lab4/`](lab4/):
+Компоненти ЛР 4 знаходяться у [`ai-protocols/`](ai-protocols/):
 
 - `agent-fc` — Function Calling поверх Catalog/Storage. HTTP: `POST /run`, health: `GET /healthz`.
 - `mcp-server` — MCP JSON-RPC через Streamable HTTP (`8090`) або stdio.
@@ -91,7 +91,7 @@ Ack видаляє успішно оброблене повідомлення. N
 
 ```powershell
 docker compose up -d --build agent-fc mcp-server a2a-producer a2a-consumer
-python -m unittest discover -s lab4 -p "test_*.py" -v
+python -m unittest discover -s ai-protocols -p "test_*.py" -v
 docker compose --env-file .env.example config --quiet
 ```
 

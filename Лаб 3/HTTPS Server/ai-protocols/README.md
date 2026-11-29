@@ -7,7 +7,7 @@ Without an `LLM_API_KEY`, the agent uses a local mock response and performs no t
 Run the HTTP service:
 
 ```powershell
-python lab4/function_calling.py --serve
+python ai-protocols/function_calling.py --serve
 Invoke-RestMethod -Uri http://127.0.0.1:8091/run -Method Post -ContentType application/json -Body '{"prompt":"Ensure folder Lab exists","user_id":"user1"}'
 ```
 
@@ -20,7 +20,7 @@ HTTP transport:
 
 ```powershell
 $env:MCP_TRANSPORT="http"
-python lab4/mcp_server.py
+python ai-protocols/mcp_server.py
 npx @modelcontextprotocol/inspector
 ```
 
@@ -30,7 +30,7 @@ Stdio transport:
 
 ```powershell
 $env:MCP_TRANSPORT="stdio"
-python lab4/mcp_server.py
+python ai-protocols/mcp_server.py
 ```
 
 The server exposes guarded `catalog_*` and `storage_get_saga` tools, catalog/saga resources, and the `ensure-user-folder` prompt.
@@ -40,8 +40,8 @@ The server exposes guarded `catalog_*` and `storage_get_saga` tools, catalog/sag
 Run Producer and Consumer separately:
 
 ```powershell
-python lab4/a2a_agents.py --role producer
-python lab4/a2a_agents.py --role consumer
+python ai-protocols/a2a_agents.py --role producer
+python ai-protocols/a2a_agents.py --role consumer
 ```
 
 Producer:
@@ -56,5 +56,5 @@ Consumer exposes the same Agent Card and task endpoints on port `8080` in Docker
 ## Tests
 
 ```powershell
-python -m unittest discover -s lab4 -p "test_*.py" -v
+python -m unittest discover -s ai-protocols -p "test_*.py" -v
 ```
