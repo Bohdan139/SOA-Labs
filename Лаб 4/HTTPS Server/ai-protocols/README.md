@@ -39,14 +39,14 @@ Run Producer and Consumer separately:
 docker compose up -d --build a2a-producer a2a-consumer
 ```
 
-Producer:
+Producer is available at `http://127.0.0.1:8081`; Consumer is available at `http://127.0.0.1:8082` for local task/result inspection.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8081/.well-known/agent.json
 Invoke-RestMethod -Uri http://127.0.0.1:8081/tasks/send -Method Post -ContentType application/json -Body '{"message":{"text":"process image"} }'
 ```
 
-Consumer exposes the same Agent Card and task endpoints on port `8080` in Docker.
+The Consumer exposes the same Agent Card and task endpoints on host port `8082` (container port `8080`).
 
 ## Tests
 

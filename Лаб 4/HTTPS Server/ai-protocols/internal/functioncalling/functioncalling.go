@@ -28,12 +28,44 @@ type ToolCall struct {
 	} `json:"function"`
 }
 
+type Message struct {
+	Role      string     `json:"role"`
+	Content   string     `json:"content"`
+	ToolCalls []ToolCall `json:"tool_calls"`
+	raw       json.RawMessage
+}
+
+func (m *Message) UnmarshalJSON(data []byte) error {
+	type messageAlias Message
+	var decoded messageAlias
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*m = Message(decoded)
+	m.raw = append(json.RawMessage(nil), data...)
+	return nil
+}
+
+func (m Message) assistantMessage() (map[string]any, error) {
+	raw := m.raw
+	if len(raw) == 0 {
+		type messageAlias Message
+		var err error
+		raw, err = json.Marshal(messageAlias(m))
+		if err != nil {
+			return nil, err
+		}
+	}
+	var result map[string]any
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil, err
+	}
+	result["role"] = "assistant"
+	return result, nil
+}
+
 type Choice struct {
-	Message struct {
-		Role      string     `json:"role"`
-		Content   string     `json:"content"`
-		ToolCalls []ToolCall `json:"tool_calls"`
-	} `json:"message"`
+	Message Message `json:"message"`
 }
 
 type LLMResponse struct {
@@ -256,12 +288,10 @@ func (e *Engine) Run(ctx context.Context, prompt string) (map[string]any, error)
 		if len(message.ToolCalls) == 0 {
 			return map[string]any{"status": "completed", "answer": core.SanitizeUntrusted(message.Content), "usage": e.Usage}, nil
 		}
-		assistant := map[string]any{"role": "assistant", "content": message.Content}
-		calls := make([]map[string]any, 0, len(message.ToolCalls))
-		for _, call := range message.ToolCalls {
-			calls = append(calls, map[string]any{"id": call.ID, "type": "function", "function": map[string]any{"name": call.Function.Name, "arguments": call.Function.Arguments}})
+		assistant, err := message.assistantMessage()
+		if err != nil {
+			return nil, fmt.Errorf("preserve assistant tool-call message: %w", err)
 		}
-		assistant["tool_calls"] = calls
 		messages = append(messages, assistant)
 		for _, call := range message.ToolCalls {
 			var args map[string]any

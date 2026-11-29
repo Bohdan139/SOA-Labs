@@ -39,6 +39,18 @@ func makeTextResponse(text string, prompt, completion, total int) LLMResponse {
 	return response
 }
 
+type recordingLLM struct {
+	responses []LLMResponse
+	requests  [][]map[string]any
+}
+
+func (l *recordingLLM) Chat(_ context.Context, messages []map[string]any) (LLMResponse, error) {
+	l.requests = append(l.requests, messages)
+	response := l.responses[0]
+	l.responses = l.responses[1:]
+	return response, nil
+}
+
 func TestMultiStepToolChainAndLimits(t *testing.T) {
 	var calls []string
 	rest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -76,6 +88,69 @@ func TestMultiStepToolChainAndLimits(t *testing.T) {
 	}
 	if got := calls; len(got) != 3 || got[0] != "GET" || got[1] != "POST" || got[2] != "PATCH" {
 		t.Fatalf("unexpected calls: %#v", got)
+	}
+}
+
+func TestGeminiThoughtSignaturePreservedForToolCall(t *testing.T) {
+	rest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"folder-1","name":"HelloWorld"}`))
+	}))
+	defer rest.Close()
+
+	var firstResponse LLMResponse
+	err := json.Unmarshal([]byte(`{
+		"choices": [{
+			"message": {
+				"role": "assistant",
+				"content": null,
+				"tool_calls": [{
+					"id": "call-1",
+					"type": "function",
+					"function": {
+						"name": "catalog_create_folder",
+						"arguments": "{\"user_id\":\"user1\",\"path\":\"\",\"name\":\"HelloWorld\"}"
+					},
+					"thought_signature": "signature-value",
+					"extra_content": {"google": {"thought_signature": "nested-signature"}}
+				}]
+			}
+		}]
+	}`), &firstResponse)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	llm := &recordingLLM{responses: []LLMResponse{
+		firstResponse,
+		makeTextResponse("Folder created.", 10, 5, 15),
+	}}
+	engine := &Engine{
+		API: core.NewAPIClient(rest.URL, rest.URL, ""),
+		LLM: llm, Token: "jwt", MaxSteps: 8, MaxRequestTokens: 8000, MaxSessionTokens: 20000,
+	}
+	if _, err := engine.Run(context.Background(), "Create folder HelloWorld for user user1"); err != nil {
+		t.Fatal(err)
+	}
+	if len(llm.requests) != 2 {
+		t.Fatalf("expected 2 LLM requests, got %d", len(llm.requests))
+	}
+	assistant := llm.requests[1][2]
+	toolCalls, ok := assistant["tool_calls"].([]any)
+	if !ok || len(toolCalls) != 1 {
+		t.Fatalf("assistant tool calls were not preserved: %#v", assistant["tool_calls"])
+	}
+	call, ok := toolCalls[0].(map[string]any)
+	if !ok || call["thought_signature"] != "signature-value" {
+		t.Fatalf("tool-call thought signature was not preserved: %#v", toolCalls[0])
+	}
+	extraContent, ok := call["extra_content"].(map[string]any)
+	if !ok {
+		t.Fatalf("tool-call extra content was not preserved: %#v", call["extra_content"])
+	}
+	google, ok := extraContent["google"].(map[string]any)
+	if !ok || google["thought_signature"] != "nested-signature" {
+		t.Fatalf("nested thought signature was not preserved: %#v", extraContent["google"])
 	}
 }
 
