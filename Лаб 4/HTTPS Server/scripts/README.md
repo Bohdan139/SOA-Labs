@@ -34,7 +34,7 @@ By default this override starts Catalog with consumer failures disabled.
 
 ## Lab 4 protocol integration tests
 
-Run `scripts/init-lab3.ps1` first. The protocol tests reuse its account and test the initialized `Lab3` folder without creating or changing data.
+Run `scripts/init-lab3.ps1` first. The protocol tests reuse its account and `Lab3` folder. Function Calling and MCP only read the Catalog; the A2A test uploads a uniquely named copy of `test-image.jpg` and leaves it in `Lab3` for inspection.
 
 Start the protocol services:
 
@@ -50,4 +50,4 @@ Run each real-service test independently:
 .\scripts\test-lab4-a2a.ps1
 ```
 
-Function Calling requires a configured `LLM_API_KEY` and verifies an LLM tool-call round trip. MCP and A2A use the initialized user's access token to read the Catalog. The A2A Consumer is exposed on `127.0.0.1:8082` so the test can verify its completed task result; it is bound to localhost only.
+Function Calling requires a configured `LLM_API_KEY` and verifies an LLM tool-call round trip. MCP prints the `tools/list` response, confirms `catalog_list_folder` is advertised, and reads the initialized user's Catalog folder. A2A uses the standard JSON-RPC `tasks/send` and `tasks/get` methods: Producer uploads through Storage, Storage publishes `image.uploaded` to RabbitMQ, and Consumer verifies the completed saga and Catalog item. The A2A Consumer is exposed on `127.0.0.1:8082` for local inspection only.

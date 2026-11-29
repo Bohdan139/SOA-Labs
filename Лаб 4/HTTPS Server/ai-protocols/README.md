@@ -39,14 +39,13 @@ Run Producer and Consumer separately:
 docker compose up -d --build a2a-producer a2a-consumer
 ```
 
-Producer is available at `http://127.0.0.1:8081`; Consumer is available at `http://127.0.0.1:8082` for local task/result inspection.
+Both agents publish Agent Cards. Producer's JSON-RPC endpoint is `http://127.0.0.1:8081/`; Consumer is exposed on `http://127.0.0.1:8082/` for local task/result inspection. The agents support JSON-RPC `tasks/send` and `tasks/get` with Bearer authentication. Skills are selected through the A2A message metadata field `skill_id`.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8081/.well-known/agent.json
-Invoke-RestMethod -Uri http://127.0.0.1:8081/tasks/send -Method Post -ContentType application/json -Body '{"message":{"text":"process image"} }'
 ```
 
-The Consumer exposes the same Agent Card and task endpoints on host port `8082` (container port `8080`).
+`initiate-image-operation` uploads the supplied Base64 image through Storage. Storage publishes the real `image.uploaded` event to RabbitMQ; the A2A Consumer then waits for the saga and verifies the Catalog item. `get-saga-state` returns an existing saga for the authenticated user. Run `scripts/test-lab4-a2a.ps1` for an end-to-end example using the Lab 3 test account and image.
 
 ## Tests
 

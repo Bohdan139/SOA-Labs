@@ -48,6 +48,21 @@ func (s *TaskStore) Create(id string, message map[string]any) *Task {
 	return cloneTask(task)
 }
 
+func (s *TaskStore) CreateIfAbsent(id string, message map[string]any) (*Task, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, exists := s.tasks[id]; exists {
+		return nil, false
+	}
+	task := &Task{
+		ID: id, Status: TaskStatus{State: "submitted"},
+		Messages: []map[string]any{message},
+		History:  []map[string]any{{"state": "submitted", "at": time.Now().Unix()}},
+	}
+	s.tasks[id] = task
+	return cloneTask(task), true
+}
+
 func (s *TaskStore) Transition(id, state, message string, artifacts []map[string]any) (*Task, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -108,11 +123,13 @@ func (p *Publisher) Publish(routingKey string, payload map[string]any) bool {
 }
 
 type Agent struct {
-	Role    string
-	Card    map[string]any
-	Tasks   *TaskStore
-	API     *core.APIClient
-	Publish *Publisher
+	Role         string
+	Card         map[string]any
+	Tasks        *TaskStore
+	API          *core.APIClient
+	Publish      *Publisher
+	taskOwners   map[string][32]byte
+	taskOwnersMu sync.RWMutex
 }
 
 func NewAgent(role string) *Agent {
@@ -122,30 +139,51 @@ func NewAgent(role string) *Agent {
 	name, description := "", ""
 	if role == "producer" {
 		name = "storage-a2a-producer"
-		description = "A2A producer for Storage and saga operations"
+		description = "A2A producer for image uploads and saga operations"
 		skills = []map[string]any{
-			{"id": "initiate-image-operation", "name": "Initiate upload operation", "description": "Starts an image/catalog/saga task and tracks task state.", "tags": []string{"storage", "saga", "producer"}},
-			{"id": "get-saga-state", "name": "Track saga state", "description": "Reports the status of an existing saga.", "tags": []string{"storage", "saga", "status"}},
+			{
+				"id": "initiate-image-operation", "name": "Upload an image",
+				"description": "Uploads an image through Storage, then asks the Catalog agent to verify the RabbitMQ-backed upload saga.",
+				"tags":        []string{"storage", "catalog", "saga", "producer"},
+				"examples":    []string{"Upload the supplied image to the requested folder."},
+				"inputModes":  []string{"application/json"}, "outputModes": []string{"application/json"},
+			},
+			{
+				"id": "get-saga-state", "name": "Get upload saga state",
+				"description": "Returns the state of an upload saga owned by the authenticated user.",
+				"tags":        []string{"storage", "saga", "status"},
+				"examples":    []string{"Get the state of the supplied saga ID."},
+				"inputModes":  []string{"application/json"}, "outputModes": []string{"application/json"},
+			},
 		}
 	} else {
 		name = "catalog-a2a-consumer"
-		description = "A2A consumer for Catalog image events"
+		description = "A2A consumer that verifies Catalog processing of Storage image events"
 		skills = []map[string]any{
-			{"id": "consume-image-event", "name": "Process image event", "description": "Creates or reconciles a Catalog item and reports compensation needs.", "tags": []string{"catalog", "rabbitmq", "consumer"}},
-			{"id": "handle-compensation", "name": "Handle compensation", "description": "Processes failed or compensated uploads.", "tags": []string{"catalog", "compensation", "saga"}},
+			{
+				"id": "verify-image-upload", "name": "Verify image upload",
+				"description": "Waits for the Storage saga and verifies that the Catalog consumer registered the uploaded image.",
+				"tags":        []string{"catalog", "rabbitmq", "saga", "consumer"},
+				"examples":    []string{"Verify the Catalog item created for the supplied upload saga."},
+				"inputModes":  []string{"application/json"}, "outputModes": []string{"application/json"},
+			},
 		}
 	}
 	card := map[string]any{
 		"name": name, "description": description, "url": publicURL,
 		"protocolVersion": "0.3.0", "version": "1.0.0",
 		"capabilities":      map[string]any{"streaming": false, "pushNotifications": false, "stateTransitionHistory": true},
+		"authentication":    map[string]any{"schemes": []string{"Bearer"}},
 		"defaultInputModes": []string{"application/json"}, "defaultOutputModes": []string{"application/json"},
 		"skills": skills,
 	}
 	return &Agent{
-		Role: role, Card: card, Tasks: NewTaskStore(),
-		API:     core.NewAPIClient(env("CATALOG_URL", "http://catalog.localhost"), env("STORAGE_URL", "http://storage.localhost"), ""),
-		Publish: &Publisher{URL: os.Getenv("RABBITMQ_URL")},
+		Role:       role,
+		Card:       card,
+		Tasks:      NewTaskStore(),
+		API:        core.NewAPIClient(env("CATALOG_URL", "http://catalog.localhost"), env("STORAGE_URL", "http://storage.localhost"), os.Getenv("IAM_VERIFY_URL")),
+		Publish:    &Publisher{URL: os.Getenv("RABBITMQ_URL")},
+		taskOwners: make(map[string][32]byte),
 	}
 }
 
@@ -158,15 +196,25 @@ func env(name, fallback string) string {
 
 func (a *Agent) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /", a.handleJSONRPC)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("GET /.well-known/agent.json", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, a.Card) })
 	mux.HandleFunc("GET /.well-known/agent-card.json", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, a.Card) })
 	mux.HandleFunc("GET /tasks/{task_id}", func(w http.ResponseWriter, r *http.Request) {
+		token, err := a.authenticate(r.Context(), r.Header.Get("Authorization"))
+		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			return
+		}
 		id, err := core.ValidateID(r.PathValue("task_id"))
 		if err != nil {
 			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		if !a.ownsTask(id, token) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "task not found"})
 			return
 		}
 		task, ok := a.Tasks.Get(id)

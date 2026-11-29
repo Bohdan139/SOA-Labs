@@ -39,10 +39,15 @@ $toolsResponse = Invoke-McpRpc -Id 2 -Method "tools/list"
 if ($toolsResponse.error) {
   throw "MCP tools/list failed: $($toolsResponse.error.message)"
 }
+$toolsJson = $toolsResponse.result | ConvertTo-Json -Depth 10
+Write-Host "Received MCP tools/list response:"
+Write-Host $toolsJson
+
 $toolNames = @($toolsResponse.result.tools | ForEach-Object { $_.name })
 if ($toolNames -notcontains "catalog_list_folder") {
   throw "MCP server did not advertise catalog_list_folder."
 }
+Write-Host "Confirmed: tools/list includes catalog_list_folder."
 
 $callResponse = Invoke-McpRpc -Id 3 -Method "tools/call" -Params @{
   name = "catalog_list_folder"

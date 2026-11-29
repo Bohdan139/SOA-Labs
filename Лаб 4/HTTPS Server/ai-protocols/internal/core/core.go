@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -113,6 +114,10 @@ func NewAPIClient(catalogURL, storageURL, iamURL string) *APIClient {
 }
 
 func (c *APIClient) Request(base, method, path, token string, body any) (any, error) {
+	return c.RequestContext(context.Background(), base, method, path, token, body)
+}
+
+func (c *APIClient) RequestContext(ctx context.Context, base, method, path, token string, body any) (any, error) {
 	var reader io.Reader
 	if body != nil {
 		encoded, err := json.Marshal(body)
@@ -121,7 +126,7 @@ func (c *APIClient) Request(base, method, path, token string, body any) (any, er
 		}
 		reader = bytes.NewReader(encoded)
 	}
-	request, err := http.NewRequest(method, base+path, reader)
+	request, err := http.NewRequestWithContext(ctx, method, base+path, reader)
 	if err != nil {
 		return nil, err
 	}
