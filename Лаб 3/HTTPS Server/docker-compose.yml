@@ -187,7 +187,7 @@ services:
 
   agent-fc:
     build:
-      context: ./lab4
+      context: ./ai-protocols
     command: ["python", "function_calling.py", "--serve"]
     restart: unless-stopped
     environment:
@@ -211,7 +211,7 @@ services:
 
   mcp-server:
     build:
-      context: ./lab4
+      context: ./protocols
     command: ["python", "mcp_server.py"]
     restart: unless-stopped
     environment:
@@ -233,7 +233,7 @@ services:
 
   a2a-producer:
     build:
-      context: ./lab4
+      context: ./protocols
     command: ["python", "a2a_agents.py", "--role", "producer"]
     restart: unless-stopped
     environment:
@@ -253,7 +253,7 @@ services:
 
   a2a-consumer:
     build:
-      context: ./lab4
+      context: ./protocols
     command: ["python", "a2a_agents.py", "--role", "consumer"]
     restart: unless-stopped
     environment:
