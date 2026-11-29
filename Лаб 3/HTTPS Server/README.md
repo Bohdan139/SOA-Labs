@@ -77,3 +77,12 @@ docker compose up -d --build --force-recreate catalog
 Для таймауту зупиніть Catalog (`docker compose stop catalog`). Після `SAGA_TIMEOUT` Storage позначить сагу `COMPENSATED` та видалить blob. Після запуску Catalog запізніле завантаження може створити Item, але compensation-повідомлення видалить його ідемпотентно.
 
 Ack видаляє успішно оброблене повідомлення. Nack з `requeue=true` повертає його для повторної доставки; nack з `requeue=false` через DLX направляє у DLQ. Це відрізняється від Amazon SQS visibility timeout: SQS тимчасово приховує отримане повідомлення, після timeout воно знову стає доступним, а RabbitMQ керує повторною доставкою через ack/nack та черги повторів/DLX.
+
+
+docker compose exec -it storage-db psql -U storage -d storage
+
+Minio
+http://127.0.0.1:9001
+
+Neo4j
+http://127.0.0.1:7474

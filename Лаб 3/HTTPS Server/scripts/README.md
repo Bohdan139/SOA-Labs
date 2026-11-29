@@ -2,6 +2,15 @@
 
 Run all commands from the repository root in PowerShell.
 
+## Lab administrator account
+
+- Email: `admin@example.com`
+- Password: `Admin123!`
+- Login endpoint: `http://127.0.0.1/login`
+- Admin users endpoint: `http://127.0.0.1/admin/users`
+
+Use the `Host: auth.localhost` header for direct requests to the IAM service.
+
 1. Start the Docker Compose stack and configure `.env`.
 2. Run `.\scripts\init-lab3.ps1` once. It creates a test account, the `Lab3` folder, and an initial image.
 3. Run any test script; each test signs in as the account created by initialization.
