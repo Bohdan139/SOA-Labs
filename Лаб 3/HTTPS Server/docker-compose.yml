@@ -185,6 +185,93 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  agent-fc:
+    build:
+      context: ./lab4
+    command: ["python", "function_calling.py", "--serve"]
+    restart: unless-stopped
+    environment:
+      CATALOG_URL: http://catalog:8080
+      STORAGE_URL: http://storage:8080
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      MAX_TOOL_STEPS: ${MAX_TOOL_STEPS:-8}
+      MAX_TOKENS_PER_REQUEST: ${MAX_TOKENS_PER_REQUEST:-8000}
+      MAX_SESSION_TOKENS: ${MAX_SESSION_TOKENS:-20000}
+      AGENT_FC_PORT: ${AGENT_FC_PORT:-8091}
+    networks:
+      - default
+      - proxy
+    depends_on:
+      catalog:
+        condition: service_started
+      storage:
+        condition: service_started
+
+  mcp-server:
+    build:
+      context: ./lab4
+    command: ["python", "mcp_server.py"]
+    restart: unless-stopped
+    environment:
+      CATALOG_URL: http://catalog:8080
+      STORAGE_URL: http://storage:8080
+      MCP_TRANSPORT: ${MCP_TRANSPORT:-http}
+      MCP_PORT: ${MCP_PORT:-8090}
+      MCP_MAX_RESPONSE_BYTES: ${MCP_MAX_RESPONSE_BYTES:-65536}
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8090}:${MCP_PORT:-8090}"
+    networks:
+      - default
+      - proxy
+    depends_on:
+      catalog:
+        condition: service_started
+      storage:
+        condition: service_started
+
+  a2a-producer:
+    build:
+      context: ./lab4
+    command: ["python", "a2a_agents.py", "--role", "producer"]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_URL: amqp://microserver:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      A2A_PORT: ${A2A_PORT:-8080}
+      A2A_PUBLIC_URL: ${A2A_PUBLIC_URL:-http://a2a-producer:8080}
+      A2A_CONSUMER_URL: ${A2A_CONSUMER_URL:-http://a2a-consumer:8080}
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks:
+      - default
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      a2a-consumer:
+        condition: service_started
+
+  a2a-consumer:
+    build:
+      context: ./lab4
+    command: ["python", "a2a_agents.py", "--role", "consumer"]
+    restart: unless-stopped
+    environment:
+      CATALOG_URL: http://catalog:8080
+      STORAGE_URL: http://storage:8080
+      RABBITMQ_URL: amqp://microserver:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      A2A_PORT: ${A2A_PORT:-8080}
+      A2A_PUBLIC_URL: http://a2a-consumer:8080
+    networks:
+      - default
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      catalog:
+        condition: service_started
+      storage:
+        condition: service_started
+
 volumes:
   pgdata:
   storage-pgdata:
