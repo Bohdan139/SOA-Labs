@@ -1,0 +1,44 @@
+[{
+  "name": "SOA Observability Alert Incident",
+  "nodes": [
+    {
+      "parameters": {"path": "observability-alert", "httpMethod": "POST", "responseMode": "responseNode"},
+      "id": "webhook",
+      "name": "Alertmanager Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300],
+      "webhookId": "observability-alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst payload = input.body || input;\nconst alerts = payload.alerts || [];\nconst ticketAlerts = alerts.map((alert) => {\n  const labels = alert.labels || {};\n  const annotations = alert.annotations || {};\n  return {\n    title: `SOA incident: ${labels.alertname || 'UnknownAlert'} on ${labels.instance || labels.service || 'unknown'}`,\n    severity: labels.severity || 'warning',\n    service: labels.service || labels.job || 'unknown',\n    status: alert.status || 'firing',\n    summary: annotations.summary || '',\n    description: annotations.description || '',\n    startsAt: alert.startsAt,\n    fingerprint: alert.fingerprint || '',\n  };\n});\nreturn [{ json: { source: 'alertmanager', incidentCount: ticketAlerts.length, tickets: ticketAlerts } }];"
+      },
+      "id": "normalize",
+      "name": "Create incident records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { received: true, incidentCount: $json.incidentCount, tickets: $json.tickets } }}"
+      },
+      "id": "respond",
+      "name": "Return incident response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [780, 300]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Alertmanager Webhook": {"main": [[{"node": "Create incident records", "type": "main", "index": 0}]]},
+    "Create incident records": {"main": [[{"node": "Return incident response", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "versionId": "4bd6f5d1-5a1f-4c17-a32f-2ce91ab8ee10",
+  "meta": {"templateCredsSetupCompleted": true}
+}]

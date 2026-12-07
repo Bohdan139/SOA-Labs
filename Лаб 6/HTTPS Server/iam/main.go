@@ -33,6 +33,12 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	shutdownTracing, err := initObservability(ctx, "iam")
+	if err != nil {
+		log.Printf("otel tracing unavailable: %v", err)
+	} else {
+		defer shutdownTracing(context.Background())
+	}
 
 	store, err := connectWithRetry(ctx, dbURL)
 	if err != nil {

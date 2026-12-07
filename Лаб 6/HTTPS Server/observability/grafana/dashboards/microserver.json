@@ -1,0 +1,72 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {"defaults": {"unit": "reqps"}},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
+      "id": 1,
+      "title": "HTTP throughput",
+      "type": "timeseries",
+      "targets": [{"expr": "sum by (service) (rate(http_requests_total[5m]))", "legendFormat": "{{service}}"}]
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {"defaults": {"unit": "percentunit"}},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
+      "id": 2,
+      "title": "HTTP 5xx rate",
+      "type": "timeseries",
+      "targets": [{"expr": "sum by (service) (rate(http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum by (service) (rate(http_requests_total[5m])), 0.001)", "legendFormat": "{{service}}"}]
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {"defaults": {"unit": "s"}},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
+      "id": 3,
+      "title": "HTTP p99 latency",
+      "type": "timeseries",
+      "targets": [{"expr": "histogram_quantile(0.99, sum by (service, le) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "{{service}}"}]
+    },
+    {
+      "datasource": "Prometheus",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+      "id": 4,
+      "title": "Service health",
+      "type": "stat",
+      "targets": [{"expr": "sum by (instance) (up)", "legendFormat": "{{instance}}"}]
+    },
+    {
+      "datasource": "Prometheus",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+      "id": 5,
+      "title": "RabbitMQ DLQ messages",
+      "type": "stat",
+      "targets": [{"expr": "rabbitmq_queue_messages{queue=\"catalog.image-events.dlq\"}"}]
+    },
+    {
+      "datasource": "Prometheus",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
+      "id": 6,
+      "title": "RabbitMQ messages",
+      "type": "timeseries",
+      "targets": [{"expr": "rabbitmq_queue_messages", "legendFormat": "{{queue}}"}]
+    },
+    {
+      "datasource": "Loki",
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 16},
+      "id": 7,
+      "title": "Structured service logs",
+      "type": "logs",
+      "targets": [{"expr": "{service=~\".+\"} |= \"\""}]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["soa", "lab6", "observability"],
+  "templating": {"list": []},
+  "title": "SOA MicroServer Observability",
+  "uid": "soa-lab6",
+  "version": 1
+}

@@ -111,3 +111,54 @@ http://127.0.0.1:9001
 
 Neo4j
 http://127.0.0.1:7474
+
+## Лабораторна №6: Observability та n8n
+
+Запуск observability-компонентів разом із основними сервісами:
+
+```powershell
+docker compose up -d --build iam catalog storage prometheus grafana loki promtail jaeger otel-collector alertmanager n8n
+```
+
+Веб-інтерфейси:
+
+| Компонент | Адреса |
+|---|---|
+| Grafana | `http://127.0.0.1:3000` |
+| Prometheus | `http://127.0.0.1:9090` |
+| Alertmanager | `http://127.0.0.1:9093` |
+| Loki | `http://127.0.0.1:3100` |
+| Jaeger | `http://127.0.0.1:16686` |
+| n8n | `http://127.0.0.1:5678` |
+
+IAM, Catalog і Storage експортують Prometheus метрики через `/metrics`. Логи контейнерів збирає Promtail у Loki. HTTP-запити та сервісні spans експортуються через OpenTelemetry Collector у Jaeger.
+
+Основні метрики:
+
+- `http_requests_total`
+- `http_request_duration_seconds`
+- `http_inflight_requests`
+- `catalog_outbox_pending`
+- `storage_outbox_pending`
+- `saga_events_total`
+- RabbitMQ queue та DLQ метрики
+
+Імпорт n8n workflow:
+
+```powershell
+docker compose exec n8n n8n import:workflow --input=/opt/n8n-workflows/observability-alert-workflow.json
+```
+
+Після імпорту активуйте workflow `SOA Observability Alert Incident` у n8n.
+
+Демонстраційний webhook:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:5678/webhook/observability-alert' -ContentType 'application/json' -Body '{"alerts":[{"status":"firing","labels":{"alertname":"ServiceDown","severity":"critical","service":"catalog"},"annotations":{"summary":"Catalog is unreachable","description":"Prometheus target is down"},"startsAt":"2026-01-01T00:00:00Z","fingerprint":"demo"}]}'
+```
+
+Автоматична перевірка:
+
+```powershell
+.\scripts\test-lab6-observability.ps1
+```

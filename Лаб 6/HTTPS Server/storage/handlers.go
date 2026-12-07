@@ -38,7 +38,8 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /{user_id}/{path...}", s.auth(s.upload))
 	mux.HandleFunc("GET /{user_id}/{path...}", s.auth(s.view))
 	mux.HandleFunc("DELETE /{user_id}/{path...}", s.auth(s.remove))
-	return logRequests(mux)
+	mux.HandleFunc("GET /metrics", metricsHandler)
+	return observedHandler("storage", observeHTTP("storage", mux))
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {

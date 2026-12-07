@@ -10,6 +10,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 func main() {
@@ -21,6 +23,12 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	shutdownTracing, err := initObservability(ctx, "catalog")
+	if err != nil {
+		log.Printf("otel tracing unavailable: %v", err)
+	} else {
+		defer shutdownTracing(context.Background())
+	}
 
 	store, err := connectStore(ctx, password)
 	if err != nil {
@@ -49,7 +57,7 @@ func main() {
 		verifyURL: os.Getenv("IAM_VERIFY_URL"),
 		// куди клієнт іде за байтами зображення (шлях через gateway або повна адреса Storage)
 		storageURL: strings.TrimRight(getenv("STORAGE_URL", "http://storage.localhost"), "/"),
-		client:     &http.Client{Timeout: 5 * time.Second},
+		client:     &http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport), Timeout: 5 * time.Second},
 	}
 	if srv.verifyURL == "" {
 		log.Println("IAM_VERIFY_URL is not set: trusting X-User-ID header (run behind a gateway only)")
@@ -91,6 +99,7 @@ func runCatalogOutboxRelay(ctx context.Context, mq *Messaging, store *Store) {
 				log.Printf("catalog outbox relay: %v", err)
 				continue
 			}
+			outboxPending.Set(float64(len(items)))
 			for _, item := range items {
 				err = mq.PublishConfirmed(ctx, item.RoutingKey, item.Payload, item.ID, item.SagaID)
 				if err == nil {

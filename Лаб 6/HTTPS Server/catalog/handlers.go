@@ -37,8 +37,8 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("PATCH /{user_id}/{folders...}", s.auth(s.patch))
 	mux.HandleFunc("DELETE /{user_id}", s.auth(s.remove))
 	mux.HandleFunc("DELETE /{user_id}/{folders...}", s.auth(s.remove))
-
-	return logRequests(mux)
+	mux.HandleFunc("GET /metrics", metricsHandler)
+	return observedHandler("catalog", observeHTTP("catalog", mux))
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {

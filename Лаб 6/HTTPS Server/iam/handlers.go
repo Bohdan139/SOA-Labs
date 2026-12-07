@@ -54,12 +54,11 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("POST /refresh", s.refresh)
 	mux.HandleFunc("POST /logout", s.logout)
-
 	mux.Handle("GET /verify", s.auth("", s.verify))
 	mux.Handle("GET /me", s.auth("", s.me))
 	mux.Handle("GET /admin/users", s.auth("admin", s.listUsers))
-
-	return logRequests(mux)
+	mux.HandleFunc("GET /metrics", metricsHandler)
+	return observedHandler("iam", observeHTTP("iam", mux))
 }
 
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {

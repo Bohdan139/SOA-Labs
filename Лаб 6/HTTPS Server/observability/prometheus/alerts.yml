@@ -1,0 +1,57 @@
+groups:
+  - name: microserver-critical
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus target is down"
+          description: "{{ $labels.job }} / {{ $labels.instance }} is unreachable."
+
+      - alert: HighP99Latency
+        expr: histogram_quantile(0.99, sum by (service, route, le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p99 HTTP latency"
+          description: "{{ $labels.service }} route {{ $labels.route }} has p99 latency above 1 second."
+
+      - alert: HighHttpErrorRate
+        expr: sum by (service) (rate(http_requests_total{status=~"5.."}[5m])) / clamp_min(sum by (service) (rate(http_requests_total[5m])), 0.001) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx rate"
+          description: "{{ $labels.service }} has more than 5 percent 5xx responses."
+
+      - alert: RabbitMqDeadLetterQueueNotEmpty
+        expr: rabbitmq_queue_messages{queue="catalog.image-events.dlq"} > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Catalog DLQ contains messages"
+          description: "The catalog.image-events.dlq queue is not empty."
+
+      - alert: OutboxBacklog
+        expr: catalog_outbox_pending > 20 or storage_outbox_pending > 20
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Outbox backlog is too large"
+          description: "A service has more than 20 outbox rows waiting for publication."
+
+      - alert: SagaCompensationDetected
+        expr: increase(saga_events_total{state="compensated"}[5m]) > 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "SAGA compensation detected"
+          description: "A timeout or failure required automatic SAGA compensation."
+

@@ -260,6 +260,7 @@ func (m *Messaging) handle(ctx context.Context, store *Store, d amqp.Delivery) {
 		max, _ := strconv.Atoi(getenv("CONSUMER_MAX_RETRIES", "5"))
 		if count >= max {
 			log.Printf("mq: dlq %s saga_id=%s message_id=%s: %v", d.RoutingKey, d.CorrelationId, d.MessageId, err)
+			sagaEvents.WithLabelValues("catalog", "dlq").Inc()
 			d.Nack(false, false)
 			return
 		}

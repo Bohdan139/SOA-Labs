@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 // newID генерує UUID v4 (ідентифікатор зображення, спільний зі сховищем і каталогом).
@@ -50,6 +52,12 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	shutdownTracing, err := initObservability(ctx, "storage")
+	if err != nil {
+		log.Printf("otel tracing unavailable: %v", err)
+	} else {
+		defer shutdownTracing(context.Background())
+	}
 
 	blobs, err := connectS3(ctx)
 	if err != nil {
@@ -102,7 +110,7 @@ func main() {
 		mq:          mq,
 		store:       store,
 		verifyURL:   os.Getenv("IAM_VERIFY_URL"),
-		client:      &http.Client{Timeout: 5 * time.Second},
+		client:      &http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport), Timeout: 5 * time.Second},
 		maxUpload:   int64(maxMB) << 20,
 		sagaTimeout: sagaTimeout,
 	}
@@ -165,6 +173,7 @@ func runOutboxRelay(ctx context.Context, mq *Messaging, store *Store) {
 				log.Printf("outbox relay: %v", err)
 				continue
 			}
+			outboxPending.Set(float64(len(items)))
 			for _, item := range items {
 				if item.Attempts >= maxAttempts {
 					continue
@@ -218,6 +227,7 @@ func runSagaWatcher(ctx context.Context, store *Store, blobs BlobStore, interval
 				}
 				if claimed {
 					log.Printf("saga: compensating timeout saga_id=%s", s.SagaID)
+					sagaEvents.WithLabelValues("storage", "compensated").Inc()
 				}
 			}
 		}

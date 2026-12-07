@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: n8n-webhook
+  group_by: ["alertname", "service", "instance"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+
+receivers:
+  - name: n8n-webhook
+    webhook_configs:
+      - url: http://n8n:5678/webhook/observability-alert
+        send_resolved: true
