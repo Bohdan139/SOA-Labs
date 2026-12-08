@@ -1,0 +1,169 @@
+<mxfile host="app.diagrams.net" agent="Copilot">
+  <diagram id="lab6-observability" name="Observability">
+    <mxGraphModel dx="1796" dy="1001" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1040" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=28;fontStyle=1;fontColor=#172B4D;strokeColor=none;fillColor=none;" value="Observability-стек мікросервісної SOA" vertex="1">
+          <mxGeometry height="42" width="900" x="55" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontColor=#52657D;strokeColor=none;fillColor=none;" value="Потоки метрик, журналів, HTTP-трасувань і сповіщень" vertex="1">
+          <mxGeometry height="30" width="900" x="57" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-metrics" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7E0EB;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="190" width="1520" x="40" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-label" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontStyle=1;fontColor=#23395D;strokeColor=none;fillColor=none;" value="1. Метрики" vertex="1">
+          <mxGeometry height="30" width="300" x="64" y="124" as="geometry" />
+        </mxCell>
+        <mxCell id="services-metrics" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B8CA4;strokeWidth=2;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="IAM · Catalog · Storage&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;HTTP /metrics · RED та бізнес-метрики&lt;br&gt;Outbox / SAGA — окремі показники&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="280" x="75" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="rabbit-metrics" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B8CA4;strokeWidth=2;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="RabbitMQ&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Exporter :15692&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="250" x="500" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="prometheus" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2878B5;strokeWidth=2.5;fontColor=#172B4D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Prometheus&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Scrape · PromQL · alert rules&lt;br&gt;5 targets: self, 3 services, RabbitMQ&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="265" x="850" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="grafana" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2878B5;strokeWidth=2.5;fontColor=#172B4D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Grafana&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Dashboard та Explore&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="300" x="1190" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="e-metrics-services" edge="1" parent="1" source="services-metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2878B5;strokeWidth=3;endArrow=block;endFill=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="rabbit-metrics" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-metrics-rabbit" edge="1" parent="1" source="rabbit-metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2878B5;strokeWidth=3;endArrow=block;endFill=1;" target="prometheus" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-prom-grafana" edge="1" parent="1" source="prometheus" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2878B5;strokeWidth=3;endArrow=block;endFill=1;" target="grafana" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-logs" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7E0EB;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="175" width="1520" x="40" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="logs-label" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontStyle=1;fontColor=#23395D;strokeColor=none;fillColor=none;" value="2. Централізовані журнали" vertex="1">
+          <mxGeometry height="30" width="400" x="64" y="334" as="geometry" />
+        </mxCell>
+        <mxCell id="docker-logs" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B8CA4;strokeWidth=2;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Docker-контейнери&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;stdout · JSON HTTP-логи та інші логи&lt;/font&gt;" vertex="1">
+          <mxGeometry height="78" width="280" x="75" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="promtail" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#25855A;strokeWidth=2.5;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Promtail&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Docker discovery · labels&lt;/font&gt;" vertex="1">
+          <mxGeometry height="78" width="250" x="500" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="loki" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#25855A;strokeWidth=2.5;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Loki&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Зберігання та пошук журналів&lt;/font&gt;" vertex="1">
+          <mxGeometry height="78" width="250" x="865" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="e-docker-promtail" edge="1" parent="1" source="docker-logs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#25855A;strokeWidth=3;endArrow=block;endFill=1;" target="promtail" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-promtail-loki" edge="1" parent="1" source="promtail" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#25855A;strokeWidth=3;endArrow=block;endFill=1;" target="loki" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-loki-grafana" edge="1" parent="1" source="loki" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#25855A;strokeWidth=3;endArrow=block;endFill=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="GjtmFBbGz4KdWccuqxBq-2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-traces" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7E0EB;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="175" width="1520" x="40" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="traces-label" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontStyle=1;fontColor=#23395D;strokeColor=none;fillColor=none;" value="3. Розподілене HTTP-трасування" vertex="1">
+          <mxGeometry height="30" width="450" x="64" y="529" as="geometry" />
+        </mxCell>
+        <mxCell id="otel-services" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B8CA4;strokeWidth=2;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="IAM · Catalog · Storage&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;OpenTelemetry HTTP instrumentation&lt;/font&gt;" vertex="1">
+          <mxGeometry height="78" width="280" x="75" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="otel-collector" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8055A6;strokeWidth=2.5;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="OTel Collector&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Прийом OTLP · batch&lt;/font&gt;" vertex="1">
+          <mxGeometry height="78" width="250" x="500" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="jaeger" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8055A6;strokeWidth=2.5;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Jaeger&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Пошук і перегляд HTTP traces&lt;/font&gt;" vertex="1">
+          <mxGeometry height="78" width="250" x="865" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="e-services-collector" edge="1" parent="1" source="otel-services" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8055A6;strokeWidth=3;endArrow=block;endFill=1;" target="otel-collector" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-collector-jaeger" edge="1" parent="1" source="otel-collector" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8055A6;strokeWidth=3;endArrow=block;endFill=1;" target="jaeger" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-alerts" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7E0EB;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="235" width="1520" x="40" y="715" as="geometry" />
+        </mxCell>
+        <mxCell id="alerts-label" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontStyle=1;fontColor=#23395D;strokeColor=none;fillColor=none;" value="4. Сповіщення та n8n workflow" vertex="1">
+          <mxGeometry height="30" width="450" x="64" y="724" as="geometry" />
+        </mxCell>
+        <mxCell id="alert-rules" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2878B5;strokeWidth=2.5;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Prometheus rules&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;ServiceDown · p99 · 5xx&lt;br&gt;DLQ · Outbox · SAGA&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="250" x="90" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="alertmanager" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C56A20;strokeWidth=2.5;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Alertmanager&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Групування та webhook routing&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="250" x="504" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="n8n" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C56A20;strokeWidth=2.5;fontColor=#172B4D;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="n8n&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Webhook → Code → Respond&lt;br&gt;Формує incident JSON-відповідь&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="250" x="865" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="incident-json" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B8CA4;strokeWidth=2;fontColor=#172B4D;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;spacing=5;" value="JSON&lt;br&gt;&lt;font style=&quot;font-size: 12px&quot;&gt;response&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="80" x="1290" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="e-alert-prom-am" edge="1" parent="1" source="alert-rules" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C56A20;strokeWidth=3;endArrow=block;endFill=1;" target="alertmanager" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-alert-am-n8n" edge="1" parent="1" source="alertmanager" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C56A20;strokeWidth=3;endArrow=block;endFill=1;" target="n8n" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-n8n-json" edge="1" parent="1" source="n8n" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C56A20;strokeWidth=3;endArrow=block;endFill=1;" target="incident-json" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="threshold-note" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontColor=#52657D;strokeColor=none;fillColor=none;" value="Умови алертів: up=0 за 30 с; p99 &gt; 1 с за 2 хв; 5xx &gt; 5% за 2 хв; DLQ &gt; 0 за 1 хв; Outbox &gt; 20 записів за 2 хв." vertex="1">
+          <mxGeometry height="24" width="1230" x="270" y="896" as="geometry" />
+        </mxCell>
+        <mxCell id="accuracy-note" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontColor=#586B82;strokeColor=none;fillColor=none;" value="Примітка: Outbox backlog — кількість очікуваних записів, не час реплікації. n8n формує incident-об’єкт у відповіді, але не зберігає його в БД." vertex="1">
+          <mxGeometry height="28" width="1470" x="64" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-metrics" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontColor=#354A63;strokeColor=none;fillColor=none;" value="Метрики" vertex="1">
+          <mxGeometry height="24" width="90" x="116" y="1005" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-logs" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontColor=#354A63;strokeColor=none;fillColor=none;" value="Логи" vertex="1">
+          <mxGeometry height="24" width="70" x="284" y="1005" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-traces" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontColor=#354A63;strokeColor=none;fillColor=none;" value="Трейси" vertex="1">
+          <mxGeometry height="24" width="90" x="414" y="1005" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-alerts" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontColor=#354A63;strokeColor=none;fillColor=none;" value="Сповіщення" vertex="1">
+          <mxGeometry height="24" width="120" x="564" y="1005" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-line-blue" edge="1" parent="1" style="edgeStyle=none;html=1;strokeColor=#2878B5;strokeWidth=3;endArrow=block;endFill=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="62" y="1017" as="sourcePoint" />
+            <mxPoint x="105" y="1017" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-line-green" edge="1" parent="1" style="edgeStyle=none;html=1;strokeColor=#25855A;strokeWidth=3;endArrow=block;endFill=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="230" y="1017" as="sourcePoint" />
+            <mxPoint x="273" y="1017" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-line-purple" edge="1" parent="1" style="edgeStyle=none;html=1;strokeColor=#8055A6;strokeWidth=3;endArrow=block;endFill=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="360" y="1017" as="sourcePoint" />
+            <mxPoint x="403" y="1017" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-line-orange" edge="1" parent="1" style="edgeStyle=none;html=1;strokeColor=#C56A20;strokeWidth=3;endArrow=block;endFill=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="510" y="1017" as="sourcePoint" />
+            <mxPoint x="553" y="1017" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="GjtmFBbGz4KdWccuqxBq-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2878B5;strokeWidth=2.5;fontColor=#172B4D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Grafana&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Dashboard та Explore&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="300" x="1190" y="378" as="geometry" />
+        </mxCell>
+        <mxCell id="GjtmFBbGz4KdWccuqxBq-4" edge="1" parent="1" source="jaeger" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8055A6;strokeWidth=3;endArrow=block;endFill=1;" target="GjtmFBbGz4KdWccuqxBq-3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1115" y="619" as="sourcePoint" />
+            <mxPoint x="1340" y="262" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="GjtmFBbGz4KdWccuqxBq-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2878B5;strokeWidth=2.5;fontColor=#172B4D;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" value="Grafana&lt;br&gt;&lt;font style=&quot;font-size: 13px&quot;&gt;Dashboard та Explore&lt;/font&gt;" vertex="1">
+          <mxGeometry height="92" width="300" x="1190" y="573" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
