@@ -1,0 +1,136 @@
+{
+  "info": {
+    "name": "HTTP MicroServer - Lab 5",
+    "description": "OAuth 2.0 Authorization Code with PKCE through Keycloak.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "http://auth.localhost/realms/http-microserver/protocol/openid-connect/auth",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "http://auth.localhost/realms/http-microserver/protocol/openid-connect/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "http-microserver-web",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/callback",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid profile email catalog:read catalog:write storage:read storage:write",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "headerPrefix",
+        "value": "Bearer",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "catalog_url",
+      "value": "http://catalog.localhost"
+    },
+    {
+      "key": "storage_url",
+      "value": "http://storage.localhost"
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Catalog root",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{catalog_url}}/{{user_id}}",
+          "host": [
+            "{{catalog_url}}"
+          ],
+          "path": [
+            "{{user_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create catalog folder",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{catalog_url}}/{{user_id}}",
+          "host": [
+            "{{catalog_url}}"
+          ],
+          "path": [
+            "{{user_id}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Lab5\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Storage health",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "url": {
+          "raw": "{{storage_url}}/healthz",
+          "host": [
+            "{{storage_url}}"
+          ],
+          "path": [
+            "healthz"
+          ]
+        }
+      }
+    }
+  ]
+}

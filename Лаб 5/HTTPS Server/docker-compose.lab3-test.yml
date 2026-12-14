@@ -1,0 +1,5 @@
+services:
+  catalog:
+    environment:
+      CONSUMER_FAIL_MODE: ${LAB3_CONSUMER_FAIL_MODE:-off}
+      CONSUMER_MAX_RETRIES: ${LAB3_CONSUMER_MAX_RETRIES:-5}
