@@ -36,14 +36,14 @@
 
    | Сервіс | Адреса | Облікові дані |
    |---|---|---|
-   | Keycloak | `http://auth.localhost` | `lab5-user` / `Lab5Password123` |
+   | Keycloak | `http://localhost:8180` | `lab5-user` / `Lab5Password123` |
    | Catalog | `http://catalog.localhost` | Keycloak access token |
    | Storage | `http://storage.localhost` | Keycloak access token |
    | Neo4j Browser | `http://localhost:7474` | `neo4j` / `NEO4J_PASSWORD` |
    | MinIO Console | `http://localhost:9001` | `S3_ACCESS_KEY` / `S3_SECRET_KEY` |
    | RabbitMQ Management | `http://localhost:15672` | `microserver` / `RABBITMQ_PASSWORD` |
 
-Catalog і Storage потребують Bearer access token. API Gateway перевіряє JWT і scope, а Catalog і Storage також викликають IAM `/verify`. `/healthz` лишається доступним без токена. Секрети для локальних сервісів і дані баз не публікуються у Git.
+Catalog і Storage доступні через API Gateway на `http://catalog.localhost` і `http://storage.localhost` та потребують Bearer access token. Keycloak доступний напряму на `http://localhost:8180`; Gateway також проксіює його через `http://auth.localhost`. API Gateway перевіряє JWT і scope, а Catalog і Storage також викликають IAM `/verify`. `/healthz` лишається доступним без токена. Секрети для локальних сервісів і дані баз не публікуються у Git.
 
 Зупинити сервіси, зберігши дані:
 

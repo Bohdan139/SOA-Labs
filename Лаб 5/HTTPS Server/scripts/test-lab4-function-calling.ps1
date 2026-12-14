@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "lab3-common.ps1")
 
 $state = Get-Lab3State
-$token = Get-Lab3Token -State $state
+$token = Get-Lab3AccessToken
 $prompt = "Use catalog_list_folder to read this user's root folder. Do not create, rename, move, or delete anything. Report the names of the folders returned."
 $body = @{
   prompt = $prompt

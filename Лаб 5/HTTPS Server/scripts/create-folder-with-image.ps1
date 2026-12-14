@@ -15,7 +15,7 @@ if ($FolderName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
 }
 
 $state = Get-Lab3State
-$token = Get-Lab3Token $state
+$token = Get-Lab3AccessToken
 
 Write-Host ("Creating folder: " + $FolderName)
 Invoke-Lab3Api -Service catalog -Method POST -Path "/$($state.UserId)" -Token $token `

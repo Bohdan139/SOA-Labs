@@ -13,7 +13,7 @@ IAM не видає власні токени. Він перевіряє access-
 ## Налаштування
 
 ```dotenv
-OIDC_ISSUER=http://auth.localhost/realms/http-microserver
+OIDC_ISSUER=http://localhost:8180/realms/http-microserver
 OIDC_JWKS_URL=http://keycloak:8080/realms/http-microserver/protocol/openid-connect/certs
 OIDC_AUDIENCE=http-microserver-api
 OIDC_TIMEOUT=5s

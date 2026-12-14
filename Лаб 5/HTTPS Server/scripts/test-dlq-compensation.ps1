@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "lab3-common.ps1")
 
 $state = Get-Lab3State
-$token = Get-Lab3Token $state
+$token = Get-Lab3AccessToken
 $previousDlqCount = Get-Lab3DlqCount
 $testName = "dlq-$([guid]::NewGuid().ToString('N').Substring(0,8)).jpg"
 

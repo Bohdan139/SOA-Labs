@@ -77,7 +77,7 @@ docker compose up --build -d
 
 ## Перевірка в Postman
 
-Увійдіть через `POST http://auth.localhost/login` і збережіть токен. Свій `user_id` покаже `GET http://auth.localhost/me`. Нижче `{{uid}}` — це ваш user_id; запити надсилайте на `http://catalog.localhost` з Bearer-токеном.
+Отримайте access token у Postman через колекцію `postman/lr5_collection.json` (Authorization Code + PKCE), запитавши scopes `catalog:read` і `catalog:write`. Endpoint `POST /login` більше не існує: автентифікацію виконує Keycloak на `http://localhost:8180`. Виконайте запит **Get user ID (/me)** у колекції, щоб отримати `user_id`; нижче `{{uid}}` — це його значення. Запити надсилайте на `http://catalog.localhost` із Bearer-токеном.
 
 1. `GET http://catalog.localhost/{{uid}}`: порожній корінь.
 2. `POST http://catalog.localhost/{{uid}}` з `{"name": "Vacation"}`.

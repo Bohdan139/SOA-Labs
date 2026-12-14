@@ -46,7 +46,7 @@ function Wait-A2ATask {
 }
 
 $state = Get-Lab3State
-$token = Get-Lab3Token -State $state
+$token = Get-Lab3AccessToken
 $producerBase = "http://127.0.0.1:8081"
 $producerUrl = "$producerBase/"
 $consumerUrl = "http://127.0.0.1:8082"

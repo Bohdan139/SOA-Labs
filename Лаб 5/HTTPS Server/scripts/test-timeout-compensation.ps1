@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "lab3-common.ps1")
 
 $state = Get-Lab3State
-$token = Get-Lab3Token $state
+$token = Get-Lab3AccessToken
 $timeoutValue = Get-Lab3ContainerEnv -Service "storage" -Name "SAGA_TIMEOUT"
 $timeoutSeconds = Convert-Lab3DurationToSeconds $timeoutValue
 $testName = "timeout-$([guid]::NewGuid().ToString('N').Substring(0,8)).jpg"

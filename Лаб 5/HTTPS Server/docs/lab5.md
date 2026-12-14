@@ -67,18 +67,20 @@ docker compose up --build -d
 5. Перевірте доступність:
 
 ```powershell
-curl.exe http://auth.localhost/realms/http-microserver/.well-known/openid-configuration
+curl.exe http://localhost:8180/realms/http-microserver/.well-known/openid-configuration
 curl.exe http://catalog.localhost/healthz
 curl.exe http://storage.localhost/healthz
 ```
 
 `GET /healthz` для Catalog і Storage є відкритими health checks; очікується `200` без access token.
+Keycloak опублікований напряму на `http://localhost:8180`. `auth.localhost` лишається адресою Gateway для проксійованих запитів до Keycloak і IAM `/me`; OIDC issuer та endpoints Keycloak використовують порт `8180`.
 
 ## Отримання токена через Authorization Code + PKCE
 
 1. Імпортуйте [`postman/lr5_collection.json`](../postman/lr5_collection.json) у Postman.
 2. Відкрийте вкладку **Authorization** колекції.
 3. Натисніть **Get New Access Token**.
+   Для входу через зовнішній Identity Provider увімкніть **Authorize using browser** і дозвольте спливаючі вікна/перехід до Postman у браузері. Postman використає callback `https://oauth.pstmn.io/v1/callback`, уже дозволений у клієнті `http-microserver-web`. Не відкривайте `/auth` вручну: Postman має сформувати OAuth-параметри.
 4. Увійдіть як:
 
 ```text
@@ -88,15 +90,15 @@ password: Lab5Password123
 
 5. Натисніть **Use Token**.
 6. Перевірте JWT:
-   - `iss` = `http://auth.localhost/realms/http-microserver`;
+   - `iss` = `http://localhost:8180/realms/http-microserver`;
    - `aud` = `http-microserver-api`;
    - `sub` — UUID користувача;
    - `scope` містить запитані scopes;
    - `exp` — час завершення токена.
-7. Перед Catalog-запитами надішліть запит **Get user ID (/me)**. Він викликає IAM endpoint із тим самим Bearer token і автоматично зберігає `response.id` у змінну колекції `user_id`.
-8. **Create catalog folder** щоразу генерує унікальне ім'я, щоб повторний запуск колекції не повертав `409 Conflict`.
-
-Для токена тільки з `catalog:read` змініть scope на `openid profile email catalog:read`, отримайте новий token і виконайте POST створення папки.
+7. Перед scope-тестами виконайте **Get user ID (/me)** у групі **OIDC and identity**. Запит зберігає `response.id` у змінну колекції `user_id`.
+8. Для кожного scope-запиту окремо в **Authorization → Scope** задайте потрібний scope, натисніть **Get New Access Token** і **Use Token**. Наприклад, лише читання Catalog: `openid profile email catalog:read`; лише запис Storage: `openid profile email storage:write`. Не додавайте інші scopes, якщо перевіряєте ізольоване право доступу.
+9. Запити в групах **Catalog** і **Storage** містять позитивні та негативні сценарії. Для Storage upload виберіть JPG або PNG у полі form-data `file`; після успішного завантаження скопіюйте `id` відповіді у змінну `image_id`. Дочекайтеся появи зображення в Catalog перед перевіркою читання.
+10. Група **CORS** не потребує токена для OPTIONS-запитів. Переглядайте статус і заголовки вручну; Postman не застосовує браузерні CORS-обмеження.
 
 ## Ручна перевірка
 
@@ -179,37 +181,28 @@ Catalog і Storage надсилають Bearer-токен у IAM verifier. IAM �
 
 ## Перевірки та результати для протоколу
 
-Нижче — перелік перевірок, які слід виконати й зафіксувати у протоколі. У колонці «Результат» запишіть фактичний HTTP-код або висновок і додайте скриншот відповіді/заголовків. Не позначайте перевірку виконаною, якщо вона не запускалася.
+Наведені нижче перевірки — мінімум для підтвердження основних вимог ЛР5. Запишіть фактичний результат і додайте скриншот або вивід команди. Очікуваний результат не є доказом фактичного виконання тесту.
 
-| № | Що перевірити і як | Очікуваний результат | Що додати до протоколу |
+| № | Вимога і перевірка | Очікуваний результат | Доказ для протоколу |
 |---|---|---|---|
-| 1 | Запустити `docker compose up --build -d`, переглянути `docker compose ps`. | Keycloak, API Gateway, IAM, Catalog і Storage працюють; залежності мають стан healthy/running. | Стан контейнерів. |
-| 2 | Відкрити `http://auth.localhost/realms/http-microserver/.well-known/openid-configuration`. | `200 OK`; discovery document містить issuer, authorization endpoint і token endpoint. | URL і фрагмент discovery document. |
-| 3 | Відкрити `http://catalog.localhost/healthz` і `http://storage.localhost/healthz` без токена. | Обидва повертають `200 OK`; це відкриті health checks. | Коди відповідей. |
-| 4 | У Postman запустити Authorization Code із PKCE, увійти в Keycloak і натиснути **Use Token**. Перевірити запит/налаштування авторизації. | Після входу отримано access token; використано Authorization Code, PKCE `S256`, а не password grant. | Налаштування Postman без публікації самого токена. |
-| 5 | Перевірити вхід через зовнішнього Identity Provider: на сторінці Keycloak має бути кнопка/посилання провайдера; пройти перенаправлення й повернення в застосунок. | Вхід через провайдера успішний, Keycloak повертає користувача в callback і видає токен. | Скріншоти кнопки провайдера та успішного повернення. |
-| 6 | Декодувати access token локально та оглянути `iss`, `aud`, `sub`, `exp`, `scope`; у заголовку — `alg` і `kid`. | `iss` відповідає realm `http-microserver`, `aud` містить `http-microserver-api`, `sub` не порожній, задано строк дії та потрібні scopes, алгоритм — `RS256`. | Claims без повного токена/підпису. |
-| 7 | Надіслати Postman-запит **Get user ID (/me)** із токеном. | `200 OK`; відповідь містить `id`, а тест колекції записує його у `user_id`. Значення `id` відповідає `sub` токена. | Відповідь `/me` та заповнену змінну `user_id`. |
-| 8 | Викликати `GET http://auth.localhost/me` без токена або з `Bearer invalid`. | `401 Unauthorized`; IAM не повертає профіль без валідного JWT. | HTTP-код і `WWW-Authenticate`. |
-| 9 | Викликати Catalog без токена: `GET http://catalog.localhost/<user_id>`. | `401 Unauthorized`; захищений endpoint не доступний анонімно. | HTTP-код і `WWW-Authenticate`. |
-| 10 | Отримати токен лише з `catalog:read`; виконати `GET /<user_id>`, потім `POST /<user_id>` із JSON `{"name":"Protocol-test"}`. | GET проходить авторизацію; POST повертає `403 Forbidden` через відсутність `catalog:write`. | Обидва коди та scopes токена. |
-| 11 | Отримати токен із `catalog:write`; створити папку через `POST /<user_id>`. | `201 Created`. Повторне створення тієї самої назви може дати `409`; у Postman-колекції ім’я генерується унікальним. | Запит і відповідь зі створеною папкою. |
-| 12 | Викликати захищений Storage endpoint без токена, наприклад `GET http://storage.localhost/<user_id>/images/<id>`. | `401 Unauthorized`. Не використовуйте для цього тесту `/healthz`, бо він навмисно відкритий. | HTTP-код і `WWW-Authenticate`. |
-| 13 | Отримати токен лише з `storage:read`; спробувати `POST http://storage.localhost/<user_id>/images` із multipart-файлом. | `403 Forbidden` до обробки завантаження: для POST потрібен `storage:write`. | HTTP-код і scope токена. |
-| 14 | Завантажити зображення через Storage з токеном `storage:write`: `curl.exe -X POST "http://storage.localhost/$userId/images" -H "Authorization: Bearer $writeToken" -F "file=@test-image.jpg"`. | `201 Created`; відповідь містить `id` завантаженого зображення. | Запит і відповідь з `id` (не секрети). |
-| 15 | Після завершення обробки завантаження отримати зображення: `GET http://storage.localhost/<user_id>/images/<image_id>` із токеном `storage:read`. | `200 OK`; з токеном без `storage:read` очікується `403 Forbidden`. | Успішний GET і відмова без потрібного scope. |
-| 16 | Надіслати CORS preflight з `Origin: https://cad.kpi.ua`, `Access-Control-Request-Method: POST` і `Access-Control-Request-Headers: authorization,content-type`. | `204 No Content`; `Access-Control-Allow-Origin` дорівнює `https://cad.kpi.ua`; Allow-Methods містить потрібний метод; Allow-Headers дозволяє `Authorization` і `Content-Type`. Токен для preflight не потрібен. | Повні response headers. |
-| 17 | Повторити preflight з `Origin: https://evil.example`. | `403 Forbidden`; `Access-Control-Allow-Origin` відсутній. | Код і підтвердження відсутності CORS-дозволу. |
-| 18 | Виконати звичайний GET через Gateway із валідним токеном і `Origin: https://cad.kpi.ua`; порахувати `Access-Control-Allow-Origin` у відповіді. | Запит авторизується; заголовок `Access-Control-Allow-Origin` присутній рівно один раз. Це також перевіряє, що Gateway не дублює/не перезаписує його. | Статус, заголовок і його кількість (`1`). |
-| 19 | Запустити `.\scripts\test-lab5.ps1 -Token "<full-token>" -ReadOnlyToken "<catalog-read-token>"`. | Автоматичний тест проходить перевірки `401`, `403`, `201` і CORS preflight для дозволеного та стороннього origin. | Вивід `PASS` усіх кроків. |
+| 1 | **Запуск і доступність.** Виконати `docker compose ps`; відкрити `http://localhost:8180/realms/http-microserver/.well-known/openid-configuration`. | Основні сервіси запущені; discovery endpoint повертає `200 OK`, issuer дорівнює `http://localhost:8180/realms/http-microserver` і містить адреси OIDC endpoints. | Вивід `docker compose ps` і фрагмент discovery document. |
+| 2 | **OAuth 2.0 Authorization Code.** У Postman отримати токен через Authorization Code із PKCE `S256`. Перевірити вхід через зовнішній Identity Provider і повернення до callback. | Keycloak видає токен після успішного входу; у налаштуваннях видно Authorization Code і PKCE `S256`. Вхід через зовнішній IdP має бути фактично завершений. | Налаштування Postman і скриншоти входу/повернення. Токен та облікові дані приховати. |
+| 3 | **Захист JWT.** Викликати захищений Catalog endpoint без токена, потім із валідним токеном і потрібним scope. Перевірити claims `iss`, `aud`, `sub`, `exp`, `scope` та алгоритм `RS256`. | Без токена — `401 Unauthorized`; з валідним токеном і потрібним scope — запит дозволяється. Claims відповідають realm та API цього проєкту. | HTTP-коди й декодовані claims без повного JWT, підпису та секретних даних. |
+| 4 | **Scopes Catalog.** Отримати токен лише з `catalog:read`: виконати `GET /<user_id>`, потім `POST /<user_id>`. Окремо повторити POST із `catalog:write`. | GET із `catalog:read` дозволений; POST без `catalog:write` повертає `403 Forbidden`; POST із `catalog:write` успішний (`201 Created`). | Scopes використаних токенів і відповіді трьох запитів. |
+| 5 | **Scopes Storage і відокремлення сервісів.** Із токеном `storage:read` прочитати наявне зображення та спробувати завантаження; завантажити зображення з `storage:write`. Спробувати використати scope одного сервісу для захищеного ресурсу іншого. | Читання з `storage:read` дозволене; завантаження без `storage:write` повертає `403 Forbidden`; завантаження з `storage:write` успішне (`201 Created`). Scope Catalog не надає доступу до Storage і навпаки. | Відповіді дозволених і заборонених запитів із видимими назвами scopes. |
+| 6 | **CORS для сайту кафедри.** Надіслати OPTIONS preflight із `Origin: https://cad.kpi.ua`, запитаним методом `POST` і заголовками `authorization,content-type`. Потім перевірити звичайну відповідь через Gateway. | Preflight повертає `204`; `Access-Control-Allow-Origin` дорівнює `https://cad.kpi.ua`, потрібні метод і заголовки дозволені. У звичайній відповіді Gateway цей заголовок присутній рівно один раз. | Повні response headers для preflight і звичайної відповіді. |
 
-### Примітка про зовнішнього Identity Provider
+### Обов’язкова примітка про зовнішнього Identity Provider
 
-У початковому `realm-http-microserver.json` створені локальний тестовий користувач і OAuth-клієнт; зовнішній IdP (наприклад, Atlassian) автоматично не налаштований. Тому перевірка №5 потребує окремого налаштування провайдера в Keycloak та його client credentials. Якщо провайдер не налаштований або вхід через нього не перевірений, у протоколі зазначте це як невиконаний пункт, а не як успішний тест.
+У початковій конфігурації проєкту зовнішній IdP (наприклад, Atlassian) не налаштований. Отже, перевірка №2 в частині входу через стороннього провайдера не може вважатися успішною, доки провайдера не налаштовано в Keycloak і тестовий вхід не пройдено. Якщо цього не зроблено, вкажіть у протоколі «не виконано» — не підміняйте цей пункт входом локального користувача Keycloak.
 
-### Примітка про реальну перевірку в браузері
+### Примітка про CORS у браузері
 
-`curl` перевіряє CORS response headers, але не застосовує браузерну CORS-політику. Щоб перевірити запит саме зі сторінки `https://cad.kpi.ua`, API має бути доступне браузеру за HTTPS; браузер заблокує запит із HTTPS-сторінки на локальний HTTP endpoint як mixed content. Для лабораторного тесту заголовків використовуйте preflight-перевірки №16–18, а браузерну перевірку виконуйте лише з HTTPS-доступним API.
+`curl` підтверджує response headers, але не застосовує браузерну CORS-політику. Реальний виклик із `https://cad.kpi.ua` потребує доступного через HTTPS API; браузер блокує запит із HTTPS-сторінки до локального HTTP endpoint як mixed content. Тому не описуйте перевірку через `curl` як успішний браузерний виклик із сайту кафедри.
+
+### Додаткові, але не обов’язкові перевірки
+
+Для повнішого протоколу можна додати відмову для стороннього CORS origin, виклик `/me`, відкриті health checks і запуск `.\scripts\test-lab5.ps1`. Вони корисні для діагностики, але не замінюють шість основних перевірок вище.
 
 ## Текст висновку для протоколу
 

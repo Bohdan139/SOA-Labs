@@ -16,25 +16,19 @@ function Save-Lab3State {
   $State | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $script:Lab3StatePath -Encoding UTF8
 }
 
-function Get-Lab3Password {
-  param([Parameter(Mandatory=$true)]$State)
-  $securePassword = ConvertTo-SecureString $State.EncryptedPassword
-  $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+function Get-Lab3AccessToken {
+  $secureToken = Read-Host "Paste the Keycloak access token" -AsSecureString
+  $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureToken)
   try {
-    return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+    $token = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+    if ([string]::IsNullOrWhiteSpace($token)) {
+      throw "An access token is required."
+    }
+    return $token.Trim()
   }
   finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
   }
-}
-
-function Get-Lab3Token {
-  param([Parameter(Mandatory=$true)]$State)
-  $password = Get-Lab3Password $State
-  $body = @{email=$State.Email;password=$password} | ConvertTo-Json
-  $login = Invoke-RestMethod -Method Post -Uri "$script:Lab3Gateway/login" `
-    -Headers @{Host="auth.localhost"} -ContentType "application/json" -Body $body
-  return $login.access_token
 }
 
 function Invoke-Lab3Api {

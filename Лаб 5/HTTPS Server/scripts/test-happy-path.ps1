@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "lab3-common.ps1")
 
 $state = Get-Lab3State
-$token = Get-Lab3Token $state
+$token = Get-Lab3AccessToken
 $saga = Wait-Lab3SagaStatus -State $state -Token $token -SagaId $state.InitialSagaId `
   -ExpectedStatus "COMPLETED" -TimeoutSeconds 90
 

@@ -41,7 +41,7 @@ docker compose up --build -d
 
 ## Перевірка в Postman
 
-1. Отримайте токен: `POST http://auth.localhost/login` в IAM.
+1. Отримайте access token через колекцію `postman/lr5_collection.json` (Authorization Code + PKCE), запитавши scope `storage:write`. Старий endpoint `POST /login` в IAM видалено; автентифікацію виконує Keycloak на `http://localhost:8180`.
 2. Створіть запит `POST http://storage.localhost/{{uid}}/Vacation/Carpathians/images`, на вкладці Authorization виберіть Bearer Token (`{{token}}`). Для кореневої папки використайте `POST http://storage.localhost/{{uid}}/images`.
 3. На вкладці **Body** виберіть **form-data**. Додайте поле `file`, у випадаючому списку праворуч від назви змініть тип з Text на **File** і виберіть зображення. За бажанням додайте текстове поле `name`. Шлях папки передається через URL; ця папка має вже існувати в Catalog.
 4. Надішліть запит: у відповіді буде `id`.

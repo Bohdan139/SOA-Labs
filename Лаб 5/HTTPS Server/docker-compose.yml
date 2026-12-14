@@ -5,7 +5,7 @@ services:
     command: ["start-dev", "--import-realm"]
     environment:
       KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME: http://auth.localhost
+      KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_STRICT: "false"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
@@ -15,6 +15,8 @@ services:
     volumes:
       - keycloak-data:/opt/keycloak/data
       - ./infra/keycloak/realm-http-microserver.json:/opt/keycloak/data/import/realm-http-microserver.json:ro
+    ports:
+      - "8180:8080"
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q 'HTTP/1.0 200' <&3"]
       interval: 10s
@@ -30,7 +32,7 @@ services:
     restart: unless-stopped
     environment:
       ADDR: :8080
-      OIDC_ISSUER: http://auth.localhost/realms/http-microserver
+      OIDC_ISSUER: http://localhost:8180/realms/http-microserver
       OIDC_JWKS_URL: http://keycloak:8080/realms/http-microserver/protocol/openid-connect/certs
       OIDC_AUDIENCE: http-microserver-api
       OIDC_TIMEOUT: 5s
@@ -73,7 +75,7 @@ services:
       context: ./iam
     restart: unless-stopped
     environment:
-      OIDC_ISSUER: http://auth.localhost/realms/http-microserver
+      OIDC_ISSUER: http://localhost:8180/realms/http-microserver
       OIDC_JWKS_URL: http://keycloak:8080/realms/http-microserver/protocol/openid-connect/certs
       OIDC_AUDIENCE: http-microserver-api
       OIDC_TIMEOUT: 5s

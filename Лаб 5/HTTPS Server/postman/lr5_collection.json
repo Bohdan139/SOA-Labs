@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "HTTP MicroServer - Lab 5",
-    "description": "OAuth 2.0 Authorization Code with PKCE through Keycloak.",
+    "name": "HTTP MicroServer - Lab 5 (Google via System Browser)",
+    "description": "Manual Postman requests for OAuth 2.0 Authorization Code + PKCE, JWT authentication, service-specific scopes, and CORS. OAuth uses the public Keycloak client http-microserver-web, no client secret, and Postman's system browser with https://oauth.pstmn.io/v1/callback. Import this as a new collection to avoid stale saved OAuth settings. Inspect status, body, and headers yourself. For scope tests, change the collection OAuth Scope, obtain a new token, and click Use Token. The /me and upload helper scripts only save IDs; they do not assert test results.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -19,17 +19,27 @@
       },
       {
         "key": "authUrl",
-        "value": "http://auth.localhost/realms/http-microserver/protocol/openid-connect/auth",
+        "value": "http://localhost:8180/realms/http-microserver/protocol/openid-connect/auth",
         "type": "string"
       },
       {
         "key": "accessTokenUrl",
-        "value": "http://auth.localhost/realms/http-microserver/protocol/openid-connect/token",
+        "value": "http://localhost:8180/realms/http-microserver/protocol/openid-connect/token",
         "type": "string"
       },
       {
         "key": "clientId",
         "value": "http-microserver-web",
+        "type": "string"
+      },
+      {
+        "key": "clientSecret",
+        "value": "",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
         "type": "string"
       },
       {
@@ -56,6 +66,14 @@
   },
   "variable": [
     {
+      "key": "keycloak_url",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "gateway_url",
+      "value": "http://auth.localhost"
+    },
+    {
       "key": "catalog_url",
       "value": "http://catalog.localhost"
     },
@@ -66,127 +84,398 @@
     {
       "key": "user_id",
       "value": ""
+    },
+    {
+      "key": "image_id",
+      "value": ""
+    },
+    {
+      "key": "folder_name",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "Get user ID (/me)",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "http://auth.localhost/me",
-          "protocol": "http",
-          "host": [
-            "auth",
-            "localhost"
-          ],
-          "path": [
-            "me"
-          ]
-        },
-        "description": "Returns the authenticated user's ID and stores response.id as the collection variable user_id."
-      },
-      "event": [
+      "name": "OIDC and identity",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('returns the authenticated user ID', function () {",
-              "  pm.response.to.have.status(200);",
-              "  const user = pm.response.json();",
-              "  pm.expect(user.id).to.be.a('string').and.not.empty;",
-              "  pm.collectionVariables.set('user_id', user.id);",
-              "});"
-            ]
+          "name": "OIDC discovery",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{keycloak_url}}/realms/http-microserver/.well-known/openid-configuration",
+            "description": "Open OIDC discovery metadata. Expected: HTTP 200 with issuer, authorization_endpoint, and token_endpoint."
           }
-        }
-      ]
-    },
-    {
-      "name": "Catalog root",
-      "request": {
-        "method": "GET",
-        "url": {
-          "raw": "{{catalog_url}}/{{user_id}}",
-          "host": [
-            "{{catalog_url}}"
-          ],
-          "path": [
-            "{{user_id}}"
-          ]
-        }
-      }
-    },
-    {
-      "name": "Create catalog folder",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{catalog_url}}/{{user_id}}",
-          "host": [
-            "{{catalog_url}}"
-          ],
-          "path": [
-            "{{user_id}}"
-          ]
         },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"{{folder_name}}\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        {
+          "name": "Get user ID (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/me",
+            "description": "Requires a valid access token. The helper script stores response.id as the collection variable user_id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const user = pm.response.json();",
+                  "if (typeof user.id === 'string' && user.id.length > 0) {",
+                  "  pm.collectionVariables.set('user_id', user.id);",
+                  "}"
+                ]
+              }
             }
-          }
-        }
-      },
-      "event": [
+          ]
+        },
         {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.collectionVariables.set('folder_name', 'Lab5-' + Date.now().toString());"
-            ]
+          "name": "Get user ID (/me) without token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{gateway_url}}/me",
+            "description": "Manual negative test. Expected: HTTP 401."
           }
         },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('folder is created', function () {",
-              "  pm.response.to.have.status(201);",
-              "});"
-            ]
+          "name": "Get user ID (/me) with invalid token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.token.value"
+              }
+            ],
+            "url": "{{gateway_url}}/me",
+            "description": "Manual negative test. Expected: HTTP 401."
+          }
+        },
+        {
+          "name": "Keycloak UserInfo",
+          "request": {
+            "method": "GET",
+            "url": "{{keycloak_url}}/realms/http-microserver/protocol/openid-connect/userinfo",
+            "description": "Requires a valid access token. Expected: HTTP 200 and a non-empty sub claim in the response."
           }
         }
       ]
     },
     {
-      "name": "Storage health",
-      "request": {
-        "auth": {
-          "type": "noauth"
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Catalog health (no token)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{catalog_url}}/healthz",
+            "description": "Expected: HTTP 200. This is an intentionally public health endpoint."
+          }
         },
-        "method": "GET",
-        "url": {
-          "raw": "{{storage_url}}/healthz",
-          "host": [
-            "{{storage_url}}"
-          ],
-          "path": [
-            "healthz"
+        {
+          "name": "Get Catalog root (catalog:read)",
+          "request": {
+            "method": "GET",
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Set collection Scope to exactly `openid profile email catalog:read`, obtain a new token, and click Use Token. Expected: HTTP 200."
+          }
+        },
+        {
+          "name": "Get Catalog root without token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Manual negative test. Expected: HTTP 401."
+          }
+        },
+        {
+          "name": "Get Catalog root with invalid token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.token.value"
+              }
+            ],
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Manual negative test. Expected: HTTP 401."
+          }
+        },
+        {
+          "name": "Get Catalog root with catalog:write only",
+          "request": {
+            "method": "GET",
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Set collection Scope to exactly `openid profile email catalog:write`, obtain a new token, and click Use Token. Expected: HTTP 403 because catalog:read is absent."
+          }
+        },
+        {
+          "name": "Create Catalog folder (catalog:write)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{folder_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Use a token with catalog:write. Expected: HTTP 201. The helper creates a unique folder name for each send."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('folder_name', 'Lab5-' + Date.now().toString());"
+                ]
+              }
+            }
           ]
+        },
+        {
+          "name": "Create Catalog folder with catalog:read only",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Read-only-test\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Set collection Scope to exactly `openid profile email catalog:read`, obtain a new token, and click Use Token. Expected: HTTP 403 because catalog:write is absent."
+          }
+        },
+        {
+          "name": "Get Storage image with catalog:read only",
+          "request": {
+            "method": "GET",
+            "url": "{{storage_url}}/{{user_id}}/images/{{image_id}}",
+            "description": "Set collection Scope to exactly `openid profile email catalog:read`, obtain a new token, and click Use Token. Expected: HTTP 403 because catalog:read does not grant storage:read."
+          }
         }
-      }
+      ]
+    },
+    {
+      "name": "Storage",
+      "item": [
+        {
+          "name": "Storage health (no token)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{storage_url}}/healthz",
+            "description": "Expected: HTTP 200. Do not use this endpoint to test JWT protection; it is intentionally public."
+          }
+        },
+        {
+          "name": "Get Storage image without token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{storage_url}}/{{user_id}}/images/{{image_id}}",
+            "description": "Manual negative test. Expected: HTTP 401."
+          }
+        },
+        {
+          "name": "Get Storage image with invalid token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.token.value"
+              }
+            ],
+            "url": "{{storage_url}}/{{user_id}}/images/{{image_id}}",
+            "description": "Manual negative test. Expected: HTTP 401."
+          }
+        },
+        {
+          "name": "Upload image (storage:write; select file)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": null
+                }
+              ]
+            },
+            "url": "{{storage_url}}/{{user_id}}/images",
+            "description": "Set collection Scope to exactly `openid profile email storage:write`, obtain a new token, and click Use Token. Select a valid JPG or PNG in Body > form-data field `file`. Expected: HTTP 201; copy response.id to image_id."
+          }
+        },
+        {
+          "name": "Upload image with storage:read only",
+          "request": {
+            "method": "POST",
+            "url": "{{storage_url}}/{{user_id}}/images",
+            "description": "Set collection Scope to exactly `openid profile email storage:read`, obtain a new token, and click Use Token. Expected: HTTP 403 because storage:write is absent. No file is needed; Gateway rejects the request before upload handling."
+          }
+        },
+        {
+          "name": "Get Storage image (storage:read)",
+          "request": {
+            "method": "GET",
+            "url": "{{storage_url}}/{{user_id}}/images/{{image_id}}",
+            "description": "Set collection Scope to exactly `openid profile email storage:read`, obtain a new token, and click Use Token. Requires image_id from a successful upload and time for the Catalog event to be processed. Expected: HTTP 200."
+          }
+        },
+        {
+          "name": "Get Storage image with storage:write only",
+          "request": {
+            "method": "GET",
+            "url": "{{storage_url}}/{{user_id}}/images/{{image_id}}",
+            "description": "Set collection Scope to exactly `openid profile email storage:write`, obtain a new token, and click Use Token. Expected: HTTP 403 because storage:read is absent."
+          }
+        },
+        {
+          "name": "Get Catalog root with storage:read only",
+          "request": {
+            "method": "GET",
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Set collection Scope to exactly `openid profile email storage:read`, obtain a new token, and click Use Token. Expected: HTTP 403 because storage:read does not grant catalog:read."
+          }
+        },
+        {
+          "name": "Create Catalog folder with storage:write only",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Storage-token-must-not-write-Catalog\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Set collection Scope to exactly `openid profile email storage:write`, obtain a new token, and click Use Token. Expected: HTTP 403 because storage:write does not grant catalog:write."
+          }
+        }
+      ]
+    },
+    {
+      "name": "CORS",
+      "description": "Postman lets you inspect CORS response headers but does not enforce browser CORS policy. These checks do not prove that an HTTPS browser page can call a local HTTP API.",
+      "item": [
+        {
+          "name": "Preflight from cad.kpi.ua",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://cad.kpi.ua"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization,content-type"
+              }
+            ],
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Inspect the response manually. Expected: HTTP 204, Access-Control-Allow-Origin: https://cad.kpi.ua, POST in Allow-Methods, and Authorization/Content-Type in Allow-Headers."
+          }
+        },
+        {
+          "name": "Preflight from an unapproved origin",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://evil.example"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Inspect the response manually. Expected: HTTP 403 and no Access-Control-Allow-Origin header."
+          }
+        },
+        {
+          "name": "Catalog GET with cad.kpi.ua Origin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://cad.kpi.ua"
+              }
+            ],
+            "url": "{{catalog_url}}/{{user_id}}",
+            "description": "Requires catalog:read. Inspect response headers manually: Access-Control-Allow-Origin should equal https://cad.kpi.ua and appear once."
+          }
+        }
+      ]
     }
   ]
 }

@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "lab3-common.ps1")
 
 $state = Get-Lab3State
-$token = Get-Lab3Token -State $state
+$token = Get-Lab3AccessToken
 $uri = "http://127.0.0.1:8090/mcp"
 $headers = @{Authorization = "Bearer $token"}
 

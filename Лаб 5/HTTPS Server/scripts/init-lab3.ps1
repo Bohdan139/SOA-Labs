@@ -1,38 +1,31 @@
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "lab3-common.ps1")
 
-$email = "lab3-$([guid]::NewGuid().ToString('N').Substring(0,12))@example.com"
-$password = "$([guid]::NewGuid().ToString('N'))A1!"
-$body = @{email=$email;user_name="Lab3 Test User";password=$password} | ConvertTo-Json
+$token = Get-Lab3AccessToken
 
 Write-Host "1/4: Checking service health..."
-Invoke-Lab3Api -Service auth -Method GET -Path "/healthz" | Out-Null
+$discovery = Invoke-RestMethod -Method Get `
+  -Uri "http://localhost:8180/realms/http-microserver/.well-known/openid-configuration"
+if ($discovery.issuer -ne "http://localhost:8180/realms/http-microserver") {
+  throw "Keycloak returned an unexpected issuer: $($discovery.issuer)"
+}
 Invoke-Lab3Api -Service catalog -Method GET -Path "/healthz" | Out-Null
 Invoke-Lab3Api -Service storage -Method GET -Path "/healthz" | Out-Null
 
-Write-Host "2/4: Creating a dedicated test user..."
-Invoke-Lab3Api -Service auth -Method POST -Path "/register" -Body (@{
-  email=$email
-  user_name="Lab3 Test User"
-  password=$password
-}) | Out-Null
-
-$login = Invoke-Lab3Api -Service auth -Method POST -Path "/login" -Body @{
-  email=$email
-  password=$password
-}
-$token = $login.access_token
+Write-Host "2/4: Validating the access token..."
 $user = Invoke-Lab3Api -Service auth -Method GET -Path "/me" -Token $token
+if ([string]::IsNullOrWhiteSpace($user.id)) {
+  throw "IAM /me did not return a user ID."
+}
 
 Write-Host "3/4: Creating the test folder..."
+$folderName = "Lab3-" + [guid]::NewGuid().ToString("N").Substring(0,8)
 Invoke-Lab3Api -Service catalog -Method POST -Path "/$($user.id)" -Token $token `
-  -Body @{name="Lab3"} | Out-Null
+  -Body @{name=$folderName} | Out-Null
 
 $state = [pscustomobject]@{
-  Email=$email
-  EncryptedPassword=(ConvertFrom-SecureString (ConvertTo-SecureString $password -AsPlainText -Force))
   UserId=$user.id
-  FolderName="Lab3"
+  FolderName=$folderName
   InitialImageId=""
   InitialSagaId=""
 }
