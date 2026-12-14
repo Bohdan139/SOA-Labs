@@ -91,7 +91,7 @@ password: Lab5Password123
    - `sub` — UUID користувача;
    - `scope` містить запитані scopes;
    - `exp` — час завершення токена.
-7. Скопіюйте `sub` у змінну колекції `user_id`.
+7. Колекція автоматично читає `sub` із access-токена та записує його у змінну `user_id`. Якщо URL усе ще містить порожній шлях, натисніть **Get New Access Token** повторно і знову **Use Token**.
 
 Для токена тільки з `catalog:read` змініть scope на `openid profile email catalog:read`, отримайте новий token і виконайте POST створення папки.
 
