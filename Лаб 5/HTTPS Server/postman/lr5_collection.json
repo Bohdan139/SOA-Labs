@@ -54,45 +54,6 @@
       }
     ]
   },
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "const host = pm.request.url.host.join('.');",
-          "if (host !== 'catalog.localhost') {",
-          "  return;",
-          "}",
-          "",
-          "const authorization = pm.request.headers.get('Authorization') || '';",
-          "const oauthToken = pm.request.auth && pm.request.auth.oauth2",
-          "  ? pm.request.auth.oauth2.accessToken",
-          "  : '';",
-          "const token = authorization.replace(/^Bearer\\s+/i, '') || oauthToken || '';",
-          "",
-          "if (!token || token === authorization) {",
-          "  throw new Error('Get a new access token in the collection Authorization tab first.');",
-          "}",
-          "",
-          "const payloadPart = token.split('.')[1];",
-          "if (!payloadPart) {",
-          "  throw new Error('The access token is not a JWT.');",
-          "}",
-          "",
-          "const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');",
-          "const padding = '='.repeat((4 - (base64.length % 4)) % 4);",
-          "const payload = JSON.parse(atob(base64 + padding));",
-          "",
-          "if (!payload.sub) {",
-          "  throw new Error('The access token does not contain sub.');",
-          "}",
-          "",
-          "pm.collectionVariables.set('user_id', payload.sub);"
-        ]
-      }
-    }
-  ],
   "variable": [
     {
       "key": "catalog_url",
@@ -108,6 +69,40 @@
     }
   ],
   "item": [
+    {
+      "name": "Get user ID (/me)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "http://auth.localhost/me",
+          "protocol": "http",
+          "host": [
+            "auth",
+            "localhost"
+          ],
+          "path": [
+            "me"
+          ]
+        },
+        "description": "Returns the authenticated user's ID and stores response.id as the collection variable user_id."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns the authenticated user ID', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const user = pm.response.json();",
+              "  pm.expect(user.id).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('user_id', user.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "Catalog root",
       "request": {

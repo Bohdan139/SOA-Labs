@@ -35,6 +35,7 @@ type server struct {
 	catalog  *httputilProxy
 	storage  *httputilProxy
 	keycloak *httputilProxy
+	iam      *httputilProxy
 	origins  map[string]struct{}
 }
 
@@ -52,6 +53,7 @@ func main() {
 		catalog:  newProxy(requiredEnv("CATALOG_URL")),
 		storage:  newProxy(requiredEnv("STORAGE_URL")),
 		keycloak: newProxy(requiredEnv("KEYCLOAK_URL")),
+		iam:      newProxy(requiredEnv("IAM_URL")),
 		origins:  origins(os.Getenv("CORS_ALLOWED_ORIGINS")),
 	}
 
@@ -143,6 +145,10 @@ func (s *server) routes() http.Handler {
 func (s *server) handle(w http.ResponseWriter, r *http.Request) {
 	switch strings.ToLower(r.Host) {
 	case "auth.localhost":
+		if r.URL.Path == "/me" {
+			s.iam.ServeHTTP(w, r)
+			return
+		}
 		s.keycloak.ServeHTTP(w, r)
 		return
 	case "catalog.localhost":

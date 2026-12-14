@@ -37,6 +37,7 @@ services:
       CATALOG_URL: http://catalog:8080
       STORAGE_URL: http://storage:8080
       KEYCLOAK_URL: http://keycloak:8080
+      IAM_URL: http://iam:8080
       CORS_ALLOWED_ORIGINS: https://cad.kpi.ua
     ports:
       - "80:8080"
@@ -45,6 +46,8 @@ services:
     depends_on:
       keycloak:
         condition: service_healthy
+      iam:
+        condition: service_started
       catalog:
         condition: service_started
       storage:

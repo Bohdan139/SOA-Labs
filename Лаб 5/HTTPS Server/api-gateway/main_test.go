@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -37,5 +38,28 @@ func TestCORSAllowsOnlyConfiguredOrigin(t *testing.T) {
 	if response.Code != http.StatusNoContent ||
 		response.Header().Get("Access-Control-Allow-Origin") != "https://cad.kpi.ua" {
 		t.Fatalf("status = %d, headers = %#v", response.Code, response.Header())
+	}
+}
+
+func TestAuthMeIsProxiedToIAM(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/me" || r.Header.Get("Authorization") != "Bearer test-token" {
+			t.Errorf("request = %s %s, authorization = %q", r.Method, r.URL.Path, r.Header.Get("Authorization"))
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"id":"user-123"}`)
+	}))
+	defer upstream.Close()
+
+	s := &server{iam: newProxy(upstream.URL)}
+	request := httptest.NewRequest(http.MethodGet, "http://auth.localhost/me", nil)
+	request.Host = "auth.localhost"
+	request.Header.Set("Authorization", "Bearer test-token")
+	response := httptest.NewRecorder()
+
+	s.handle(response, request)
+
+	if response.Code != http.StatusOK || response.Body.String() != `{"id":"user-123"}` {
+		t.Fatalf("status = %d, body = %q", response.Code, response.Body.String())
 	}
 }
