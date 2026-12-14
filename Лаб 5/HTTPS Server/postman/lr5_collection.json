@@ -139,14 +139,36 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Lab5\"\n}",
+          "raw": "{\n  \"name\": \"{{folder_name}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('folder_name', 'Lab5-' + Date.now().toString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('folder is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Storage health",

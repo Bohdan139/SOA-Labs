@@ -63,3 +63,29 @@ func TestAuthMeIsProxiedToIAM(t *testing.T) {
 		t.Fatalf("status = %d, body = %q", response.Code, response.Body.String())
 	}
 }
+
+func TestHealthChecksAreProxiedWithoutAuthentication(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"status":"ok"}`)
+	}))
+	defer upstream.Close()
+
+	s := &server{
+		catalog: newProxy(upstream.URL),
+		storage: newProxy(upstream.URL),
+	}
+	for _, host := range []string{"catalog.localhost", "storage.localhost"} {
+		t.Run(host, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, "http://"+host+"/healthz", nil)
+			request.Host = host
+			response := httptest.NewRecorder()
+
+			s.handle(response, request)
+
+			if response.Code != http.StatusOK || response.Body.String() != `{"status":"ok"}` {
+				t.Fatalf("status = %d, body = %q", response.Code, response.Body.String())
+			}
+		})
+	}
+}

@@ -152,14 +152,26 @@ func (s *server) handle(w http.ResponseWriter, r *http.Request) {
 		s.keycloak.ServeHTTP(w, r)
 		return
 	case "catalog.localhost":
+		if isHealthCheck(r) {
+			s.catalog.ServeHTTP(w, r)
+			return
+		}
 		s.authorize(w, r, "catalog:read", "catalog:write", s.catalog)
 		return
 	case "storage.localhost":
+		if isHealthCheck(r) {
+			s.storage.ServeHTTP(w, r)
+			return
+		}
 		s.authorize(w, r, "storage:read", "storage:write", s.storage)
 		return
 	default:
 		writeError(w, http.StatusNotFound, "not found")
 	}
+}
+
+func isHealthCheck(r *http.Request) bool {
+	return r.Method == http.MethodGet && r.URL.Path == "/healthz"
 }
 
 func (s *server) authorize(

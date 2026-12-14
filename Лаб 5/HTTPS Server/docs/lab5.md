@@ -72,6 +72,8 @@ curl.exe http://catalog.localhost/healthz
 curl.exe http://storage.localhost/healthz
 ```
 
+`GET /healthz` для Catalog і Storage є відкритими health checks; очікується `200` без access token.
+
 ## Отримання токена через Authorization Code + PKCE
 
 1. Імпортуйте [`postman/lr5_collection.json`](../postman/lr5_collection.json) у Postman.
@@ -92,6 +94,7 @@ password: Lab5Password123
    - `scope` містить запитані scopes;
    - `exp` — час завершення токена.
 7. Перед Catalog-запитами надішліть запит **Get user ID (/me)**. Він викликає IAM endpoint із тим самим Bearer token і автоматично зберігає `response.id` у змінну колекції `user_id`.
+8. **Create catalog folder** щоразу генерує унікальне ім'я, щоб повторний запуск колекції не повертав `409 Conflict`.
 
 Для токена тільки з `catalog:read` змініть scope на `openid profile email catalog:read`, отримайте новий token і виконайте POST створення папки.
 
